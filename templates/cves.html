@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import band, stage, cve_link %}
+{% block title %}CVEs{% endblock %}
+{% block content %}
+<h1>CVEs <span class="muted small">{{ "{:,}".format(total) }} matching</span></h1>
+
+<form class="filters" method="get">
+  <input name="q" placeholder="CVE ID or text" value="{{ q }}">
+  <select name="band">
+    <option value="">All bands</option>
+    {% for b in band_names %}<option value="{{ b }}" {% if b == band %}selected{% endif %}>{{ b }}</option>{% endfor %}
+  </select>
+  <label><input type="checkbox" name="kev" value="1" {% if kev_only %}checked{% endif %}> In KEV</label>
+  <label><input type="checkbox" name="exploit" value="1" {% if exploit_only %}checked{% endif %}> Public exploit</label>
+  <button>Filter</button>
+  <a href="{{ url_for('cve_list') }}">Clear</a>
+</form>
+
+<table>
+  <thead><tr><th>CVE</th><th class="r">Risk</th><th>Band</th><th>Stage</th><th class="r">CVSS</th><th>Published</th><th>Summary</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>{{ cve_link(r.cve_id) }}</td>
+      <td class="r mono">{{ r.risk_score }}</td>
+      <td>{{ band(r.risk_band) }}</td>
+      <td>{{ stage(r.current_stage) }}</td>
+      <td class="r mono">{{ r.cvss_score if r.cvss_score is not none else '–' }}</td>
+      <td class="mono">{{ r.published[:10] }}</td>
+      <td class="summary">{{ r.summary or '' }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="muted">No CVEs match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if pages > 1 %}
+<nav class="pager">
+  {% set args = request.args.to_dict() %}
+  {% if page > 1 %}{% set _ = args.update(page=page-1) %}<a href="{{ url_for('cve_list', **args) }}">← Prev</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}{% set _ = args.update(page=page+1) %}<a href="{{ url_for('cve_list', **args) }}">Next →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

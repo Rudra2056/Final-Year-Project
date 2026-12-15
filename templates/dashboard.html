@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import band, stage, cve_link %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+
+<section class="tiles">
+  <div class="tile"><span class="num">{{ "{:,}".format(counts.cves) }}</span><span class="lbl">CVEs (NVD)</span></div>
+  <div class="tile"><span class="num">{{ "{:,}".format(counts.kev) }}</span><span class="lbl">CISA KEV entries</span></div>
+  <div class="tile"><span class="num">{{ "{:,}".format(counts.epss) }}</span><span class="lbl">EPSS scores</span></div>
+  <div class="tile"><span class="num">{{ "{:,}".format(counts.exploit_cves) }}</span><span class="lbl">CVEs with public exploit</span></div>
+  <div class="tile"><span class="num">{{ counts.scans }}</span><span class="lbl">Lab scans</span></div>
+</section>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Risk bands</h2>
+    {% set total = bands.values()|sum %}
+    {% for b in band_names %}
+      {% set n = bands.get(b, 0) %}
+      <a class="bar-row" href="{{ url_for('cve_list', band=b) }}">
+        <span class="bar-label">{{ band(b) }}</span>
+        <span class="bar"><span class="fill fill-{{ b|lower }}" style="width: {{ (n / total * 100) if total else 0 }}%"></span></span>
+        <span class="bar-num">{{ n }}</span>
+      </a>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <h2>Exploitation stage</h2>
+    {% set stotal = stages.values()|sum %}
+    {% for s in range(4) %}
+      {% set n = stages.get(s, 0) %}
+      <div class="bar-row">
+        <span class="bar-label">{{ stage(s) }} {{ ['Published','Public exploit','In the wild','Ransomware'][s] }}</span>
+        <span class="bar"><span class="fill fill-stage" style="width: {{ (n / stotal * 100) if stotal else 0 }}%"></span></span>
+        <span class="bar-num">{{ n }}</span>
+      </div>
+    {% endfor %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>Highest risk CVEs</h2>
+  {% if top %}
+  <table>
+    <thead><tr><th>CVE</th><th class="r">Risk</th><th>Band</th><th>Stage</th><th class="r">CVSS</th></tr></thead>
+    <tbody>
+    {% for r in top %}
+      <tr><td>{{ cve_link(r.cve_id) }}</td><td class="r mono">{{ r.risk_score }}</td><td>{{ band(r.risk_band) }}</td>
+          <td>{{ stage(r.current_stage) }}</td><td class="r mono">{{ r.cvss_score if r.cvss_score is not none else '–' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">No analysis yet. Run <code>python risk.py</code>.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Recent lab scans</h2>
+  {% if scans %}
+  <table>
+    <thead><tr><th>#</th><th>Target</th><th>Status</th><th>Started</th></tr></thead>
+    <tbody>
+    {% for s in scans %}
+      <tr><td><a href="{{ url_for('scan_detail', scan_id=s.id) }}">{{ s.id }}</a></td><td class="mono">{{ s.target }}</td>
+          <td><span class="status status-{{ s.status }}">{{ s.status }}</span></td><td class="mono">{{ s.started_at }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">No scans yet. Run <code>python recon.py &lt;lab IP&gt;</code>.</p>
+  {% endif %}
+</section>
+{% endblock %}

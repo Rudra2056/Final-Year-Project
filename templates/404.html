@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<h1>Not found</h1>
+<p>That CVE or scan is not in the database.</p>
+<p class="small">A CVE can be fetched with <code>python nvd_client.py --cve CVE-YYYY-NNNN</code>, then <code>python risk.py</code>.</p>
+<p><a href="{{ url_for('dashboard') }}">← Dashboard</a></p>
+{% endblock %}

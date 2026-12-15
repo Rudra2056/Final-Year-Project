@@ -12,3 +12,6 @@ data/*.db
 
 # Secrets such as the NVD API key
 .env
+
+# Personal assistant notes (kept local)
+CLAUDE.md

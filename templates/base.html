@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}VulnChronix{% endblock %} · VulnChronix</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="{{ url_for('dashboard') }}">VulnChronix</a>
+    <nav>
+      <a href="{{ url_for('dashboard') }}" {% if request.endpoint == 'dashboard' %}class="on"{% endif %}>Dashboard</a>
+      <a href="{{ url_for('cve_list') }}" {% if request.endpoint in ('cve_list', 'cve_detail') %}class="on"{% endif %}>CVEs</a>
+      <a href="{{ url_for('scan_list') }}" {% if request.endpoint in ('scan_list', 'scan_detail') %}class="on"{% endif %}>Lab scans</a>
+    </nav>
+    <form class="search" action="{{ url_for('cve_list') }}">
+      <input name="q" placeholder="Search CVE ID or text" value="{{ request.args.get('q', '') }}">
+    </form>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>VulnChronix · CVE exploitation timeline &amp; lab VAPT · read-only view</footer>
+</body>
+</html>
