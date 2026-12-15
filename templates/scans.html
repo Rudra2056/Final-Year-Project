@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Lab scans{% endblock %}
+{% block content %}
+<h1>Lab scans</h1>
+<p class="small">
+  Allowed lab networks:
+  {% if lab %}<span class="mono">{{ lab|join(', ') }}</span>{% else %}<span class="warn">none configured, every scan is refused</span>{% endif %}.
+  Scans are started from the command line: <code>recon.py</code> → <code>vapt.py</code> → <code>correlate.py</code>.
+</p>
+
+<table>
+  <thead><tr><th>#</th><th>Target</th><th>Status</th><th>Started</th><th class="r">Services</th><th class="r">Findings</th><th class="r">CVEs</th></tr></thead>
+  <tbody>
+  {% for s in scans %}
+    <tr>
+      <td><a href="{{ url_for('scan_detail', scan_id=s.id) }}">{{ s.id }}</a></td>
+      <td class="mono">{{ s.target }}</td>
+      <td><span class="status status-{{ s.status }}">{{ s.status }}</span></td>
+      <td class="mono">{{ s.started_at }}</td>
+      <td class="r">{{ s.services }}</td><td class="r">{{ s.findings }}</td><td class="r">{{ s.cves }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="muted">No scans yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

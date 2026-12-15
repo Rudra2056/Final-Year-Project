@@ -1,0 +1,15 @@
+{% macro band(name) -%}
+  {%- if name -%}<span class="band band-{{ name|lower }}">{{ name }}</span>{%- else -%}<span class="muted">–</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro stage(n) -%}
+  {%- if n is not none -%}<span class="stage stage-{{ n }}" title="{{ ['Published','Public exploit','Exploited in the wild','Ransomware use'][n] }}">S{{ n }}</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro severity(s) -%}
+  <span class="sev sev-{{ s }}">{{ s|upper }}</span>
+{%- endmacro %}
+
+{% macro cve_link(id) -%}
+  <a class="mono" href="{{ url_for('cve_detail', cve_id=id) }}">{{ id }}</a>
+{%- endmacro %}
