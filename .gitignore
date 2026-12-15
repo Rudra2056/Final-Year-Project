@@ -1,0 +1,14 @@
+# Python virtual environment (big, and rebuilt from requirements.txt)
+venv/
+.venv/
+
+# Python's compiled leftovers
+__pycache__/
+*.pyc
+
+# Database files (your local data, never committed)
+*.db
+data/*.db
+
+# Secrets such as the NVD API key
+.env
