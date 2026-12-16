@@ -15,6 +15,7 @@
     {% if scan %}<div class="sub">Job #{{ scan.id }} · {{ scan.target }} · generated {{ (scan.finished_at or scan.started_at)[:16].replace('T',' ') }}</div>
     {% else %}<div class="sub">No scans yet</div>{% endif %}
   </div>
+  {% if scan %}<a class="btn" href="{{ url_for('report_pdf', scan_id=scan.id) }}" target="_blank" rel="noopener">Download PDF</a>{% endif %}
 </div>
 
 {% if not scan %}

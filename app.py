@@ -14,12 +14,13 @@ import ipaddress
 import json
 import math
 
-from flask import Flask, abort, g, redirect, render_template, request, url_for
+from flask import Flask, Response, abort, g, redirect, render_template, request, url_for
 
 import config
 import correlate
 import db
 import nvd_client
+import report
 import risk
 import scope
 
@@ -268,6 +269,19 @@ def create_app(db_path=None):
             "SELECT DISTINCT tool FROM findings WHERE scan_id = ?", (scan["id"],)).fetchall()
         return render_template("report.html", scan=scan, tiers=tiers, info=info,
                                tools=[t["tool"] for t in tools], factor=factor)
+
+    @app.route("/report.pdf")
+    @app.route("/scan/<int:scan_id>/report.pdf", endpoint="report_pdf")
+    def report_pdf(scan_id=None):
+        try:
+            pdf, summary = report.report_bytes(scan_id, app.config["DB_PATH"])
+        except ValueError:
+            abort(404)
+        if pdf is None:
+            abort(404)
+        return Response(pdf, mimetype="application/pdf", headers={
+            "Content-Disposition":
+                f"inline; filename=vulnchronix_scan_{summary['scan_id']}_report.pdf"})
 
     @app.errorhandler(404)
     def not_found(_e):
