@@ -15,3 +15,6 @@ data/*.db
 
 # Personal assistant notes (kept local)
 CLAUDE.md
+
+# Generated PDF reports
+data/reports/
