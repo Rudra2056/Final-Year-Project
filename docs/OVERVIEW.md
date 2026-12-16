@@ -1,0 +1,127 @@
+# VulnChronix — Project Overview
+
+*What the project is and what it does — a plain-language overview.*
+
+- **Author:** Rudra Bahadur Sunuwar
+- **Final year project**
+- **Date:** 2026-12-16
+
+## In one sentence
+
+VulnChronix is a tool that gathers up-to-date information about software security
+vulnerabilities, works out which ones matter most, scans a practice machine to see which
+of those vulnerabilities are actually present, and shows the whole picture on a simple
+web dashboard.
+
+## The problem it solves
+
+Thousands of new software vulnerabilities (called CVEs) are published every month. A
+security analyst cannot read them all, and a raw CVE list does not tell you which problems
+are being attacked in the real world or which ones are actually on your own systems.
+VulnChronix joins those two things together: it ranks vulnerabilities by real-world danger,
+and it checks a target to see which ones truly apply — so attention goes to what matters.
+
+## What it does, step by step
+
+1. **Collects intelligence.** It downloads vulnerability data from trusted public sources and stores it in a local database.
+2. **Builds a timeline.** For each vulnerability it works out how far it has travelled from "just published" to "used in real attacks".
+3. **Scores the risk.** It gives each vulnerability a clear 0–100 score, and explains in plain words why it got that score.
+4. **Scans the lab.** It runs security tools against a practice target to find the open services and weaknesses actually present.
+5. **Correlates and reports.** It matches what the scan found back to the known vulnerabilities and presents everything on a dashboard.
+
+## Where its information comes from
+
+| Source | What it provides |
+|---|---|
+| NVD (National Vulnerability Database) | The official list of CVEs and their severity (CVSS) scores. |
+| CISA KEV | A government list of vulnerabilities known to be exploited in the wild. |
+| EPSS | A predicted probability that a vulnerability will be exploited soon. |
+| Exploit-DB & Metasploit | Evidence that a working, public exploit exists. |
+
+## How it decides what is dangerous
+
+Two ideas work together.
+
+**The exploitation timeline (S0 to S3)** — how far a vulnerability has travelled:
+
+| Stage | Meaning |
+|---|---|
+| S0 — Published | The vulnerability is known and listed. |
+| S1 — Public exploit | A working exploit is publicly available. |
+| S2 — Exploited in the wild | It is listed as actively exploited (CISA KEV). |
+| S3 — Ransomware use | It is linked to ransomware campaigns. |
+
+**The risk score (0 to 100)** — a single number per vulnerability.
+
+The score combines the official severity (CVSS), the chance of exploitation (EPSS), whether
+a real exploit exists, whether it is being exploited in the wild, and whether ransomware uses
+it. The score falls into a band — **Critical, High, Medium or Low** — and every point is
+explained, so an analyst can see exactly why something scored the way it did. A real-world
+signal such as "being exploited right now" can rightly outrank a higher textbook severity.
+
+## The dashboard
+
+Everything is shown on a clean, read-only web dashboard with five sections:
+
+- **Overview** — headline numbers and the most urgent vulnerabilities.
+- **Intelligence** — the full, filterable list of vulnerabilities with their scores.
+- **Reconnaissance** — the open ports, services and web technologies found on the target.
+- **VAPT** — the weaknesses found by the scanning tools.
+- **Assessment report** — the final picture: which vulnerabilities are confirmed, likely or unverified on the target.
+
+## Proven on a real target
+
+The whole process was run against Metasploitable 2, a deliberately vulnerable practice
+machine, on an isolated private network. A typical run found:
+
+| What was found | Result |
+|---|---|
+| Open services | 23 |
+| Weaknesses (findings) | 38 |
+| Vulnerabilities matched to the target | 602 |
+| Confirmed by a scanning tool | 2 (PHP-CGI and distcc remote code execution) |
+
+A nice detail: the tool labels a vulnerability "confirmed" only when a tool actively proves
+it at the moment of the scan. One backdoor only opens after it is triggered, so it may be
+confirmed on one run and not the next — which correctly shows that "confirmed" means
+"proven at scan time", not "true forever".
+
+## Built to be safe
+
+Because the tool runs real security tools, it has a strict safety lock: it will only scan
+the one practice machine on the private lab network and refuses any other address. This is
+enforced in code and checked by automated tests, so it cannot accidentally scan anything it
+should not.
+
+## How it is built and tested
+
+- **Technology:** Python 3, the Flask web framework, an SQLite database, and custom styling for the dashboard.
+- **Security tools used:** Nmap and WhatWeb for reconnaissance; Nuclei and a security-header check for the VAPT layer.
+- **Tested:** 115 automated tests, all passing, plus live end-to-end runs against the lab.
+- **Shared:** the code and documentation are on GitHub.
+
+## Limitations and future work
+
+Being clear about the limits is part of the work.
+
+**Limitations:**
+
+- **Banner-based matching can be wrong.** A match on a service's reported version can be a false positive (a patched service may still advertise an old version). This is exactly why a version match is never labelled "Confirmed", only "Likely" — the tool is built not to overclaim.
+- **The score weights are a reasoned choice, not yet validated.** The way the signals are combined is transparent and explained, but the specific weights are a sensible starting point that could be tuned against real exploitation outcomes.
+- **Tested against one target.** Validation used Metasploitable 2 only, because the tool is deliberately locked to the owned lab. Broader testing would need more authorised targets.
+- **The timeline leans on CISA KEV.** Stages S2–S3 rely on the KEV list, which is authoritative but not exhaustive — so absence from KEV is not proof that something is safe. The other signals (EPSS, exploit existence) partly offset this.
+- **Collection is rate-limited without an API key.** Pulling data from NVD without an API key is throttled to roughly one request every six seconds.
+
+**Future work:**
+
+- Add active confirmation for more services (for example OWASP ZAP) to turn more "Likely" results into "Confirmed".
+- Validate and tune the risk-score weights against real-world exploitation data.
+- Add PDF report export and an optional PostgreSQL backend for larger deployments.
+- Support multiple authorised targets with per-engagement scope settings.
+- Support an optional NVD API key for much faster data collection.
+
+## The one-line summary
+
+> VulnChronix turns the flood of raw vulnerability data into a short, ranked, explained list
+> of what truly matters — and proves which of those problems are really present on a target —
+> all in one safe, easy-to-read tool.
