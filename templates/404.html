@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Not found{% endblock %}
 {% block content %}
-<h1>Not found</h1>
-<p>That CVE or scan is not in the database.</p>
-<p class="small">A CVE can be fetched with <code>python nvd_client.py --cve CVE-YYYY-NNNN</code>, then <code>python risk.py</code>.</p>
-<p><a href="{{ url_for('dashboard') }}">← Dashboard</a></p>
+<div class="page-head"><div class="titles"><h1>Not found</h1>
+  <div class="sub">That CVE or scan is not in the database.</div></div></div>
+<div class="card">
+  <div class="note">A CVE can be fetched with <code>python nvd_client.py --cve CVE-YYYY-NNNN</code>, then re-scored with <code>python risk.py</code>.</div>
+  <div style="margin-top:14px"><a class="link" href="{{ url_for('dashboard') }}">← Overview</a></div>
+</div>
 {% endblock %}

@@ -1,15 +1,17 @@
-{% macro band(name) -%}
-  {%- if name -%}<span class="band band-{{ name|lower }}">{{ name }}</span>{%- else -%}<span class="muted">–</span>{%- endif -%}
+{% set _PRI = {'CRITICAL': ('P1', 'critical'), 'HIGH': ('P2', 'high'), 'MEDIUM': ('P3', 'medium'), 'LOW': ('P4', 'low')} %}
+
+{% macro pri(band) -%}
+  {%- set p = _PRI.get(band, ('P4', 'low')) -%}<span class="pri {{ p[1] }}">{{ p[0] }}</span>
 {%- endmacro %}
 
 {% macro stage(n) -%}
-  {%- if n is not none -%}<span class="stage stage-{{ n }}" title="{{ ['Published','Public exploit','Exploited in the wild','Ransomware use'][n] }}">S{{ n }}</span>{%- endif -%}
+  {%- if n is not none -%}<span class="stage s{{ n }}" title="{{ ['Disclosed','Public exploit','Exploited in the wild','Ransomware use'][n] }}">S{{ n }}</span>{%- endif -%}
 {%- endmacro %}
 
-{% macro severity(s) -%}
-  <span class="sev sev-{{ s }}">{{ s|upper }}</span>
+{% macro sevpill(s) -%}
+  <span class="pri {{ s if s in ('critical','high','medium','low') else 'low' }}">{{ s|lower }}</span>
 {%- endmacro %}
 
 {% macro cve_link(id) -%}
-  <a class="mono" href="{{ url_for('cve_detail', cve_id=id) }}">{{ id }}</a>
+  <a class="link mono" href="{{ url_for('cve_detail', cve_id=id) }}">{{ id }}</a>
 {%- endmacro %}

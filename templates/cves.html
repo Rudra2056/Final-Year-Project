@@ -1,46 +1,82 @@
 {% extends "base.html" %}
-{% from "_macros.html" import band, stage, cve_link %}
-{% block title %}CVEs{% endblock %}
+{% from "_macros.html" import pri, stage, cve_link %}
+{% block title %}Intelligence{% endblock %}
 {% block content %}
-<h1>CVEs <span class="muted small">{{ "{:,}".format(total) }} matching</span></h1>
+<div class="page-head">
+  <div class="titles">
+    <h1>Intelligence</h1>
+    <div class="sub">Every stored CVE with its stage, KEV status, EPSS and risk score</div>
+  </div>
+  <form class="search" method="get">
+    <input name="q" placeholder="Search CVE ID or text" value="{{ q }}">
+  </form>
+</div>
 
-<form class="filters" method="get">
-  <input name="q" placeholder="CVE ID or text" value="{{ q }}">
-  <select name="band">
-    <option value="">All bands</option>
-    {% for b in band_names %}<option value="{{ b }}" {% if b == band %}selected{% endif %}>{{ b }}</option>{% endfor %}
-  </select>
-  <label><input type="checkbox" name="kev" value="1" {% if kev_only %}checked{% endif %}> In KEV</label>
-  <label><input type="checkbox" name="exploit" value="1" {% if exploit_only %}checked{% endif %}> Public exploit</label>
-  <button>Filter</button>
-  <a href="{{ url_for('cve_list') }}">Clear</a>
-</form>
+<div class="filters">
+  <a class="chip {{ 'on' if not band and not kev_only and not exploit_only }}" href="{{ url_for('cve_list') }}">All <span class="c">{{ '{:,}'.format(facets.all) }}</span></a>
+  <a class="chip {{ 'on' if kev_only }}" href="{{ url_for('cve_list', kev=1) }}">In KEV <span class="c">{{ '{:,}'.format(facets.kev) }}</span></a>
+  <a class="chip {{ 'on' if band == 'CRITICAL' }}" href="{{ url_for('cve_list', band='CRITICAL') }}">P1 <span class="c">{{ '{:,}'.format(facets.p1) }}</span></a>
+  <a class="chip {{ 'on' if exploit_only }}" href="{{ url_for('cve_list', exploit=1) }}">Public exploit <span class="c">{{ '{:,}'.format(facets.exploit) }}</span></a>
+</div>
 
-<table>
-  <thead><tr><th>CVE</th><th class="r">Risk</th><th>Band</th><th>Stage</th><th class="r">CVSS</th><th>Published</th><th>Summary</th></tr></thead>
-  <tbody>
-  {% for r in rows %}
-    <tr>
-      <td>{{ cve_link(r.cve_id) }}</td>
-      <td class="r mono">{{ r.risk_score }}</td>
-      <td>{{ band(r.risk_band) }}</td>
-      <td>{{ stage(r.current_stage) }}</td>
-      <td class="r mono">{{ r.cvss_score if r.cvss_score is not none else '–' }}</td>
-      <td class="mono">{{ r.published[:10] }}</td>
-      <td class="summary">{{ r.summary or '' }}</td>
-    </tr>
-  {% else %}
-    <tr><td colspan="7" class="muted">No CVEs match.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+<div class="grid two-one">
+  <div class="card">
+    <div class="card-head"><h2>CVEs by risk score</h2><span class="meta">{{ '{:,}'.format(total) }} matching · sorted by score</span></div>
+    <table>
+      <thead><tr><th>CVE</th><th class="r">CVSS</th><th>Stage</th><th>KEV</th><th class="r">EPSS</th><th class="r">Score</th><th>Priority</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td>{{ cve_link(r.cve_id) }}</td>
+          <td class="r num">{{ '%.1f'|format(r.cvss_score) if r.cvss_score is not none else '—' }}</td>
+          <td>{{ stage(r.current_stage) }}</td>
+          <td class="dim">{{ 'Listed' if r.s2_date else 'No' }}</td>
+          <td class="r num">{{ '%.2f'|format(r.epss) if r.epss is not none else '—' }}</td>
+          <td class="r strong num">{{ '%.1f'|format(r.risk_score) }}</td>
+          <td>{{ pri(r.risk_band) }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="muted">No CVEs match.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if pages > 1 %}
+    <nav class="pager">
+      {% set args = request.args.to_dict() %}
+      {% if page > 1 %}{% set _ = args.update(page=page-1) %}<a class="link" href="{{ url_for('cve_list', **args) }}">← Prev</a>{% endif %}
+      <span>Page {{ page }} of {{ pages }}</span>
+      {% if page < pages %}{% set _ = args.update(page=page+1) %}<a class="link" href="{{ url_for('cve_list', **args) }}">Next →</a>{% endif %}
+    </nav>
+    {% endif %}
+  </div>
 
-{% if pages > 1 %}
-<nav class="pager">
-  {% set args = request.args.to_dict() %}
-  {% if page > 1 %}{% set _ = args.update(page=page-1) %}<a href="{{ url_for('cve_list', **args) }}">← Prev</a>{% endif %}
-  <span>Page {{ page }} of {{ pages }}</span>
-  {% if page < pages %}{% set _ = args.update(page=page+1) %}<a href="{{ url_for('cve_list', **args) }}">Next →</a>{% endif %}
-</nav>
-{% endif %}
+  <div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-head"><h2>EPSS distribution</h2><span class="meta">FIRST</span></div>
+      {% set emax = (epss_dist | map(attribute='n') | max) or 1 %}
+      {% for b in epss_dist %}
+      <div class="sevrow">
+        <div class="lab">{{ b.label }}</div>
+        <div class="n num"></div>
+        <div class="pct num">{{ '{:,}'.format(b.n) }}</div>
+        <div class="track"><i class="fill medium" style="width:{{ 100 * b.n / emax }}%"></i></div>
+      </div>
+      {% endfor %}
+      <div class="note">Probability a CVE is exploited in the next 30 days.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Scoring rules</h2><span class="meta">design doc</span></div>
+      <table>
+        <thead><tr><th>Part</th><th>Rule</th><th class="r">Points</th></tr></thead>
+        <tbody>
+        {% for part, rule, pts in rules %}
+          <tr><td>{{ part }}</td><td class="dim small">{{ rule }}</td><td class="r mono">{{ pts }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <div class="note">75+ P1 · 50+ P2 · 25+ P3 · below 25 P4</div>
+    </div>
+  </div>
+</div>
 {% endblock %}

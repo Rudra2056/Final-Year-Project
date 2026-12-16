@@ -14,7 +14,7 @@ import ipaddress
 import json
 import math
 
-from flask import Flask, abort, g, render_template, request
+from flask import Flask, abort, g, redirect, render_template, request, url_for
 
 import config
 import correlate
@@ -48,22 +48,51 @@ def create_app(db_path=None):
     def dashboard():
         conn = get_db()
         q = lambda sql: conn.execute(sql).fetchone()[0]
+        total = q("SELECT COUNT(*) FROM cve_analysis")
         counts = {
-            "cves": q("SELECT COUNT(*) FROM cves"),
-            "kev": q("SELECT COUNT(*) FROM kev"),
-            "epss": q("SELECT COUNT(*) FROM epss"),
-            "exploit_cves": q("SELECT COUNT(DISTINCT cve_id) FROM exploits"),
-            "scans": q("SELECT COUNT(*) FROM scans"),
+            "cves": total,
+            "critical_cvss": q("SELECT COUNT(*) FROM cves WHERE cvss_score >= 9"),
+            "kev_exploited": q("SELECT COUNT(*) FROM cve_analysis WHERE s2_date IS NOT NULL"),
+            "p1": q("SELECT COUNT(*) FROM cve_analysis WHERE risk_band = 'CRITICAL'"),
         }
-        bands = dict(conn.execute("SELECT risk_band, COUNT(*) FROM cve_analysis GROUP BY risk_band").fetchall())
-        stages = dict(conn.execute("SELECT current_stage, COUNT(*) FROM cve_analysis GROUP BY current_stage").fetchall())
+        stages = dict(conn.execute(
+            "SELECT current_stage, COUNT(*) FROM cve_analysis GROUP BY current_stage").fetchall())
+        severity = conn.execute(
+            """SELECT
+                 SUM(CASE WHEN cvss_score >= 9 THEN 1 ELSE 0 END)                     AS critical,
+                 SUM(CASE WHEN cvss_score >= 7 AND cvss_score < 9 THEN 1 ELSE 0 END)  AS high,
+                 SUM(CASE WHEN cvss_score >= 4 AND cvss_score < 7 THEN 1 ELSE 0 END)  AS medium,
+                 SUM(CASE WHEN cvss_score > 0 AND cvss_score < 4 THEN 1 ELSE 0 END)   AS low,
+                 SUM(CASE WHEN cvss_score IS NULL THEN 1 ELSE 0 END)                  AS none
+               FROM cves WHERE cve_id IN (SELECT cve_id FROM cve_analysis)""").fetchone()
         top = conn.execute(
-            """SELECT a.cve_id, a.risk_score, a.risk_band, a.current_stage, c.cvss_score
+            """SELECT a.cve_id, a.risk_score, a.risk_band, a.current_stage,
+                      c.cvss_score, a.s2_date, e.epss
                FROM cve_analysis a JOIN cves c USING (cve_id)
-               ORDER BY a.risk_score DESC LIMIT 10""").fetchall()
-        scans = conn.execute("SELECT * FROM scans ORDER BY id DESC LIMIT 5").fetchall()
-        return render_template("dashboard.html", counts=counts, bands=bands, band_names=BANDS,
-                               stages=stages, top=top, scans=scans)
+               LEFT JOIN epss e USING (cve_id)
+               ORDER BY a.risk_score DESC, a.cve_id LIMIT 5""").fetchall()
+
+        latest = conn.execute("SELECT * FROM scans ORDER BY id DESC LIMIT 1").fetchone()
+        scan_summary = None
+        if latest:
+            conf = dict(conn.execute(
+                "SELECT confidence, COUNT(DISTINCT cve_id) FROM correlations WHERE scan_id=? GROUP BY confidence",
+                (latest["id"],)).fetchall())
+            info = conn.execute(
+                "SELECT COUNT(*) FROM findings WHERE scan_id=? AND (cve_ids='' OR cve_ids IS NULL)",
+                (latest["id"],)).fetchone()[0]
+            top_asset = conn.execute(
+                """SELECT host, COUNT(*) n FROM correlations
+                   WHERE scan_id=? AND confidence='confirmed' GROUP BY host
+                   ORDER BY n DESC LIMIT 1""", (latest["id"],)).fetchone()
+            scan_summary = {"confirmed": conf.get("confirmed", 0), "potential": conf.get("likely", 0),
+                            "unverified": conf.get("possible", 0), "info": info,
+                            "top_host": top_asset["host"] if top_asset else None}
+
+        last_sync = q("SELECT MAX(analysed_at) FROM cve_analysis")
+        return render_template("dashboard.html", counts=counts, total=total, stages=stages,
+                               severity=severity, top=top, latest=latest, scan_summary=scan_summary,
+                               last_sync=last_sync)
 
     # ---------- CVE list ----------
     @app.route("/cves")
@@ -94,13 +123,39 @@ def create_app(db_path=None):
         page = min(page, pages)
         rows = conn.execute(
             f"""SELECT a.cve_id, a.risk_score, a.risk_band, a.current_stage, c.cvss_score,
-                       c.published, substr(c.description, 1, 140) AS summary
-                FROM cve_analysis a JOIN cves c USING (cve_id) {where_sql}
+                       a.s2_date, ep.epss, c.published, substr(c.description, 1, 120) AS summary
+                FROM cve_analysis a JOIN cves c USING (cve_id)
+                LEFT JOIN epss ep USING (cve_id) {where_sql}
                 ORDER BY a.risk_score DESC, a.cve_id LIMIT ? OFFSET ?""",
             params + [PAGE_SIZE, (page - 1) * PAGE_SIZE]).fetchall()
+        # Reference panels (whole corpus, not the filtered view).
+        grand = conn.execute("SELECT COUNT(*) FROM cve_analysis").fetchone()[0]
+        facets = {
+            "all": grand,
+            "kev": conn.execute("SELECT COUNT(*) FROM cve_analysis WHERE s2_date IS NOT NULL").fetchone()[0],
+            "p1": conn.execute("SELECT COUNT(*) FROM cve_analysis WHERE risk_band='CRITICAL'").fetchone()[0],
+            "exploit": conn.execute(
+                "SELECT COUNT(DISTINCT cve_id) FROM exploits WHERE cve_id IN (SELECT cve_id FROM cve_analysis)").fetchone()[0],
+            "epss": conn.execute(
+                "SELECT COUNT(*) FROM epss WHERE epss >= 0.5 AND cve_id IN (SELECT cve_id FROM cve_analysis)").fetchone()[0],
+        }
+        buckets = [("Below 0.01", 0, 0.01), ("0.01 to 0.1", 0.01, 0.1), ("0.1 to 0.5", 0.1, 0.5),
+                   ("0.5 to 0.9", 0.5, 0.9), ("0.9 and above", 0.9, 1.01)]
+        epss_dist = []
+        for label, lo, hi in buckets:
+            n = conn.execute(
+                "SELECT COUNT(*) FROM epss WHERE epss >= ? AND epss < ? AND cve_id IN (SELECT cve_id FROM cve_analysis)",
+                (lo, hi)).fetchone()[0]
+            epss_dist.append({"label": label, "n": n})
+        rules = [
+            ("Severity", "CVSS / 10 * 40, default 20 if missing", "0 to 40"),
+            ("EPSS", "probability * 20", "0 to 20"),
+            ("Exploit", "public exploit 15, reliable +5", "0 to 20"),
+            ("KEV", "listed 15, ransomware +5", "0 to 20"),
+        ]
         return render_template("cves.html", rows=rows, total=total, page=page, pages=pages,
                                band=band, q=search, kev_only=kev_only, exploit_only=exploit_only,
-                               band_names=BANDS)
+                               band_names=BANDS, facets=facets, epss_dist=epss_dist, rules=rules)
 
     # ---------- CVE detail ----------
     @app.route("/cve/<cve_id>")
@@ -122,7 +177,17 @@ def create_app(db_path=None):
         return render_template("cve.html", cve=cve, facts=facts, tl=tl, score=score,
                                kev=kev, exploits=exploits, seen_in=seen_in)
 
-    # ---------- scans ----------
+    # ---------- scans: Reconnaissance / VAPT / Assessment report ----------
+    def _scan_or_latest(scan_id):
+        conn = get_db()
+        if scan_id is None:
+            scan = conn.execute("SELECT * FROM scans ORDER BY id DESC LIMIT 1").fetchone()
+        else:
+            scan = conn.execute("SELECT * FROM scans WHERE id = ?", (scan_id,)).fetchone()
+        return conn, scan
+
+    SEV_ORDER = ["critical", "high", "medium", "low", "info"]
+
     @app.route("/scans")
     def scan_list():
         conn = get_db()
@@ -137,21 +202,72 @@ def create_app(db_path=None):
     @app.route("/scan/<int:scan_id>")
     def scan_detail(scan_id):
         conn = get_db()
-        scan = conn.execute("SELECT * FROM scans WHERE id = ?", (scan_id,)).fetchone()
-        if not scan:
+        if not conn.execute("SELECT 1 FROM scans WHERE id = ?", (scan_id,)).fetchone():
             abort(404)
+        return redirect(url_for("report_view", scan_id=scan_id))
+
+    @app.route("/recon")
+    @app.route("/scan/<int:scan_id>/recon", endpoint="recon_view")
+    def recon_view(scan_id=None):
+        conn, scan = _scan_or_latest(scan_id)
+        if scan_id is not None and not scan:
+            abort(404)
+        if not scan:
+            return render_template("recon.html", scan=None)
         services = conn.execute(
-            "SELECT * FROM services WHERE scan_id = ? ORDER BY host, port", (scan_id,)).fetchall()
+            "SELECT * FROM services WHERE scan_id = ? ORDER BY host, port", (scan["id"],)).fetchall()
         web = conn.execute(
-            "SELECT * FROM web_fingerprints WHERE scan_id = ? ORDER BY url, plugin", (scan_id,)).fetchall()
+            "SELECT * FROM web_fingerprints WHERE scan_id = ? ORDER BY url, plugin", (scan["id"],)).fetchall()
+        hosts = sorted({s["host"] for s in services})
+        tech = {}
+        for w in web:
+            tech.setdefault(w["url"], []).append(w)
+        tiles = {"hosts": len(hosts), "web": len({w["url"] for w in web}),
+                 "ports": len(services), "tech": len(web)}
+        return render_template("recon.html", scan=scan, services=services, tech=tech, tiles=tiles)
+
+    @app.route("/vapt")
+    @app.route("/scan/<int:scan_id>/vapt", endpoint="vapt_view")
+    def vapt_view(scan_id=None):
+        conn, scan = _scan_or_latest(scan_id)
+        if scan_id is not None and not scan:
+            abort(404)
+        if not scan:
+            return render_template("vapt.html", scan=None)
         findings = sorted(
-            conn.execute("SELECT * FROM findings WHERE scan_id = ?", (scan_id,)).fetchall(),
-            key=lambda f: (["critical", "high", "medium", "low", "info"].index(f["severity"])
-                           if f["severity"] in ("critical", "high", "medium", "low", "info") else 9,
+            conn.execute("SELECT * FROM findings WHERE scan_id = ?", (scan["id"],)).fetchall(),
+            key=lambda f: (SEV_ORDER.index(f["severity"]) if f["severity"] in SEV_ORDER else 9,
                            f["port"] or 0))
-        matches = correlate.ranked(scan_id, app.config["DB_PATH"])
-        return render_template("scan.html", scan=scan, services=services, web=web,
-                               findings=findings, matches=matches)
+        by_sev = {s: 0 for s in SEV_ORDER}
+        by_tool = {}
+        for f in findings:
+            by_sev[f["severity"]] = by_sev.get(f["severity"], 0) + 1
+            by_tool[f["tool"]] = by_tool.get(f["tool"], 0) + 1
+        return render_template("vapt.html", scan=scan, findings=findings,
+                               by_sev=by_sev, by_tool=by_tool, total=len(findings))
+
+    @app.route("/report")
+    @app.route("/scan/<int:scan_id>/report", endpoint="report_view")
+    def report_view(scan_id=None):
+        conn, scan = _scan_or_latest(scan_id)
+        if scan_id is not None and not scan:
+            abort(404)
+        if not scan:
+            return render_template("report.html", scan=None)
+        matches = correlate.ranked(scan["id"], app.config["DB_PATH"])
+        tiers = {"confirmed": [], "likely": [], "possible": []}
+        factor = {"confirmed": 1.0, "likely": 0.7, "possible": 0.4}
+        for m in matches:
+            m = dict(m)
+            m["asset_score"] = round((m["risk_score"] or 0) * factor[m["confidence"]], 1)
+            tiers[m["confidence"]].append(m)
+        info = conn.execute(
+            """SELECT * FROM findings WHERE scan_id = ? AND (cve_ids = '' OR cve_ids IS NULL)
+               ORDER BY host, port""", (scan["id"],)).fetchall()
+        tools = conn.execute(
+            "SELECT DISTINCT tool FROM findings WHERE scan_id = ?", (scan["id"],)).fetchall()
+        return render_template("report.html", scan=scan, tiers=tiers, info=info,
+                               tools=[t["tool"] for t in tools], factor=factor)
 
     @app.errorhandler(404)
     def not_found(_e):
@@ -160,6 +276,29 @@ def create_app(db_path=None):
     @app.template_filter("fromjson")
     def fromjson(text):
         return json.loads(text) if text else []
+
+    # Map a risk band to the mockup's priority label (display only; model is unchanged).
+    PRIORITY = {"CRITICAL": ("P1", "critical"), "HIGH": ("P2", "high"),
+                "MEDIUM": ("P3", "medium"), "LOW": ("P4", "low")}
+
+    def severity_of(cvss):
+        if cvss is None:
+            return "none"
+        return ("critical" if cvss >= 9 else "high" if cvss >= 7
+                else "medium" if cvss >= 4 else "low")
+
+    # Our S0–S3 meanings (kept from the tested model, not the mockup's relabelling).
+    STAGES = [
+        {"n": 0, "name": "Disclosed", "evidence": "NVD record"},
+        {"n": 1, "name": "Public exploit", "evidence": "Exploit-DB / Metasploit"},
+        {"n": 2, "name": "Exploited in the wild", "evidence": "CISA KEV"},
+        {"n": 3, "name": "Ransomware use", "evidence": "CISA KEV flag"},
+    ]
+
+    @app.context_processor
+    def inject_globals():
+        return {"lab_networks": config.LAB_NETWORKS, "priority": PRIORITY,
+                "severity_of": severity_of, "stage_defs": STAGES}
 
     return app
 

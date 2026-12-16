@@ -75,8 +75,8 @@ class TestWebApp(unittest.TestCase):
 
     def test_cve_detail_shows_timeline_and_reasons(self):
         html = self.get("/cve/CVE-2011-2523")
-        self.assertIn("Exploitation timeline", html)
-        self.assertIn("Why this score", html)
+        self.assertIn("Stage evidence", html)
+        self.assertIn("Score breakdown", html)
         self.assertIn("17491", html)
         self.assertIn(f"{HOST}:21", html)   # seen in lab scan
 
@@ -94,10 +94,13 @@ class TestWebApp(unittest.TestCase):
 
     def test_scans(self):
         self.assertIn(HOST, self.get("/scans"))
-        html = self.get("/scan/1")
+        self.get("/scan/1", 302)            # redirects to the report view
+        html = self.get("/scan/1/report")
         self.assertIn("vsftpd", html)
         self.assertIn("confirmed", html)
+        self.assertIn("vsftpd", self.get("/scan/1/recon"))
         self.get("/scan/99", 404)
+        self.get("/scan/99/report", 404)
 
     def test_no_scan_launching_endpoint(self):
         # The web UI is read-only: nothing accepts POST.
