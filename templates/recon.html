@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Reconnaissance{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="titles">
+    <h1>Reconnaissance</h1>
+    {% if scan %}<div class="sub">Job #{{ scan.id }} · {{ scan.target }} · {{ scan.started_at[:16].replace('T',' ') }}{% if scan.finished_at %} to {{ scan.finished_at[11:16] }}{% endif %}</div>
+    {% else %}<div class="sub">No scans yet</div>{% endif %}
+  </div>
+</div>
+
+{% if not scan %}
+<div class="banner">No recon has been run. Start a scan from the CLI against the lab.</div>
+{% else %}
+<div class="tiles">
+  <div class="tile"><div class="k">Hosts up</div><div class="v num">{{ tiles.hosts }}</div><div class="foot">Nmap host discovery</div></div>
+  <div class="tile"><div class="k">Live web services</div><div class="v num">{{ tiles.web }}</div><div class="foot">WhatWeb</div></div>
+  <div class="tile"><div class="k">Open ports</div><div class="v num">{{ tiles.ports }}</div><div class="foot">Nmap -sV</div></div>
+  <div class="tile"><div class="k">Technologies</div><div class="v num">{{ tiles.tech }}</div><div class="foot">WhatWeb</div></div>
+</div>
+
+<div class="grid two-one">
+  <div class="card">
+    <div class="card-head"><h2>Open ports and services</h2><span class="meta">Nmap -sV</span></div>
+    <table>
+      <thead><tr><th>Host</th><th>Port</th><th>Service</th><th>Product and version</th><th>CPE</th></tr></thead>
+      <tbody>
+      {% for s in services %}
+        <tr>
+          <td class="mono">{{ s.host }}</td>
+          <td class="mono">{{ s.port }}/{{ s.protocol }}</td>
+          <td class="dim">{{ s.service or '—' }}</td>
+          <td>{{ [s.product, s.version]|select|join(' ') or '—' }}</td>
+          <td class="mono small dim">{{ s.cpe or '' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="muted">No open services.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Technologies</h2><span class="meta">WhatWeb</span></div>
+    {% for url, items in tech.items() %}
+    <div style="padding:10px 0;border-bottom:1px solid var(--hairline)">
+      <div class="mono small dim" style="margin-bottom:7px">{{ url }}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        {% for w in items %}<span class="stage">{{ w.plugin }}{% if w.version %} {{ w.version }}{% endif %}</span>{% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="note">No web technologies identified.</div>
+    {% endfor %}
+    <div class="note">Observations only. The correlation engine decides whether any match a CVE.</div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

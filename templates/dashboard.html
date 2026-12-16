@@ -1,76 +1,110 @@
 {% extends "base.html" %}
-{% from "_macros.html" import band, stage, cve_link %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Overview{% endblock %}
+
+{% set sev = [
+  ('critical', 'Critical', severity['critical'] or 0),
+  ('high', 'High', severity['high'] or 0),
+  ('medium', 'Medium', severity['medium'] or 0),
+  ('low', 'Low', severity['low'] or 0),
+  ('none', 'No CVSS yet', severity['none'] or 0)
+] %}
+
 {% block content %}
-<h1>Dashboard</h1>
-
-<section class="tiles">
-  <div class="tile"><span class="num">{{ "{:,}".format(counts.cves) }}</span><span class="lbl">CVEs (NVD)</span></div>
-  <div class="tile"><span class="num">{{ "{:,}".format(counts.kev) }}</span><span class="lbl">CISA KEV entries</span></div>
-  <div class="tile"><span class="num">{{ "{:,}".format(counts.epss) }}</span><span class="lbl">EPSS scores</span></div>
-  <div class="tile"><span class="num">{{ "{:,}".format(counts.exploit_cves) }}</span><span class="lbl">CVEs with public exploit</span></div>
-  <div class="tile"><span class="num">{{ counts.scans }}</span><span class="lbl">Lab scans</span></div>
-</section>
-
-<div class="grid2">
-  <section class="card">
-    <h2>Risk bands</h2>
-    {% set total = bands.values()|sum %}
-    {% for b in band_names %}
-      {% set n = bands.get(b, 0) %}
-      <a class="bar-row" href="{{ url_for('cve_list', band=b) }}">
-        <span class="bar-label">{{ band(b) }}</span>
-        <span class="bar"><span class="fill fill-{{ b|lower }}" style="width: {{ (n / total * 100) if total else 0 }}%"></span></span>
-        <span class="bar-num">{{ n }}</span>
-      </a>
-    {% endfor %}
-  </section>
-
-  <section class="card">
-    <h2>Exploitation stage</h2>
-    {% set stotal = stages.values()|sum %}
-    {% for s in range(4) %}
-      {% set n = stages.get(s, 0) %}
-      <div class="bar-row">
-        <span class="bar-label">{{ stage(s) }} {{ ['Published','Public exploit','In the wild','Ransomware'][s] }}</span>
-        <span class="bar"><span class="fill fill-stage" style="width: {{ (n / stotal * 100) if stotal else 0 }}%"></span></span>
-        <span class="bar-num">{{ n }}</span>
-      </div>
-    {% endfor %}
-  </section>
+<div class="page-head">
+  <div class="titles">
+    <h1>Overview</h1>
+    <div class="sub">Last sync {{ last_sync[:16].replace('T', ' ') if last_sync else '—' }} · NVD, CISA KEV, FIRST EPSS, Exploit-DB</div>
+  </div>
+  <form class="search" action="{{ url_for('cve_list') }}">
+    <input name="q" placeholder="Search CVE ID or text">
+  </form>
 </div>
 
-<section class="card">
-  <h2>Highest risk CVEs</h2>
-  {% if top %}
-  <table>
-    <thead><tr><th>CVE</th><th class="r">Risk</th><th>Band</th><th>Stage</th><th class="r">CVSS</th></tr></thead>
-    <tbody>
-    {% for r in top %}
-      <tr><td>{{ cve_link(r.cve_id) }}</td><td class="r mono">{{ r.risk_score }}</td><td>{{ band(r.risk_band) }}</td>
-          <td>{{ stage(r.current_stage) }}</td><td class="r mono">{{ r.cvss_score if r.cvss_score is not none else '–' }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-    <p class="muted">No analysis yet. Run <code>python risk.py</code>.</p>
-  {% endif %}
-</section>
+<div class="tiles">
+  <div class="tile"><div class="k">Total CVEs</div><div class="v num">{{ '{:,}'.format(total) }}</div><div class="foot">tracked and scored</div></div>
+  <div class="tile"><div class="k">Critical CVSS</div><div class="v num">{{ '{:,}'.format(counts.critical_cvss) }}</div><div class="foot">{{ '%.1f'|format(100 * counts.critical_cvss / total if total else 0) }}% of tracked CVEs</div></div>
+  <div class="tile"><div class="k">Known exploited</div><div class="v num">{{ '{:,}'.format(counts.kev_exploited) }}</div><div class="foot">in CISA KEV, stage S2</div></div>
+  <div class="tile"><div class="k">Priority P1</div><div class="v num">{{ '{:,}'.format(counts.p1) }}</div><div class="foot">risk band CRITICAL</div></div>
+</div>
 
-<section class="card">
-  <h2>Recent lab scans</h2>
-  {% if scans %}
-  <table>
-    <thead><tr><th>#</th><th>Target</th><th>Status</th><th>Started</th></tr></thead>
-    <tbody>
-    {% for s in scans %}
-      <tr><td><a href="{{ url_for('scan_detail', scan_id=s.id) }}">{{ s.id }}</a></td><td class="mono">{{ s.target }}</td>
-          <td><span class="status status-{{ s.status }}">{{ s.status }}</span></td><td class="mono">{{ s.started_at }}</td></tr>
+<div class="grid two-one" style="margin-bottom:16px">
+  <div class="card">
+    <div class="card-head"><h2>Exploitation stage</h2><span class="meta">{{ '{:,}'.format(total) }} CVEs</span></div>
+    <div class="scale">
+      <span>0</span><span>{{ (total // 4) }}</span><span>{{ (total // 2) }}</span><span>{{ (3 * total // 4) }}</span><span>{{ total }}</span>
+    </div>
+    <div class="stagebar">
+      {% for s in [0,1,2,3] %}<span class="s{{ s }}" style="width:{{ 100 * (stages.get(s,0)) / total if total else 0 }}%"></span>{% endfor %}
+    </div>
+    <div class="stage-cards">
+      {% for d in stage_defs %}
+      {% set c = stages.get(d.n, 0) %}
+      <div class="sc s{{ d.n }}">
+        <div class="tag"><span class="ticks">{% for i in range(4) %}<i class="{{ 'on' if i <= d.n }}"></i>{% endfor %}</span> S{{ d.n }}</div>
+        <div class="big num">{{ '{:,}'.format(c) }}</div>
+        <div class="name">{{ d.name }}</div>
+        <div class="ev">{{ '%.1f'|format(100 * c / total if total else 0) }}% · {{ d.evidence }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="note">Each CVE sits at the highest stage it has evidence for. Stages are never assumed, so a CVE can jump straight from S0 to S2.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>CVSS severity</h2><span class="meta">{{ '{:,}'.format(total) }} CVEs</span></div>
+    {% for cls, label, n in sev %}
+    <div class="sevrow">
+      <div class="lab"><span class="sdot {{ cls }}"></span> {{ label }}</div>
+      <div class="n num">{{ '{:,}'.format(n) }}</div>
+      <div class="pct">{{ '%.1f'|format(100 * n / total if total else 0) }}%</div>
+      <div class="track"><i class="fill {{ cls }}" style="width:{{ 100 * n / total if total else 0 }}%"></i></div>
+    </div>
     {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-    <p class="muted">No scans yet. Run <code>python recon.py &lt;lab IP&gt;</code>.</p>
-  {% endif %}
-</section>
+    <div class="note">Missing CVSS is scored with a default when risk is calculated.</div>
+  </div>
+</div>
+
+<div class="grid two-one">
+  <div class="card">
+    <div class="card-head"><h2>Top 5 by risk score</h2><span class="meta">score out of 100</span></div>
+    <table>
+      <thead><tr><th>CVE</th><th>CVSS</th><th>Stage</th><th>KEV</th><th class="r">EPSS</th><th class="r">Score</th><th>Priority</th></tr></thead>
+      <tbody>
+        {% for r in top %}
+        {% set p = priority.get(r['risk_band'], ('P4','low')) %}
+        <tr>
+          <td><a class="link mono" href="{{ url_for('cve_detail', cve_id=r['cve_id']) }}">{{ r['cve_id'] }}</a></td>
+          <td class="num">{{ '%.1f'|format(r['cvss_score']) if r['cvss_score'] is not none else '—' }}</td>
+          <td><span class="stage s{{ r['current_stage'] }}">S{{ r['current_stage'] }}</span></td>
+          <td class="dim">{{ 'Listed' if r['s2_date'] else 'No' }}</td>
+          <td class="r num">{{ '%.2f'|format(r['epss']) if r['epss'] is not none else '—' }}</td>
+          <td class="r strong num">{{ '%.1f'|format(r['risk_score']) }}</td>
+          <td><span class="pri {{ p[1] }}">{{ p[0] }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div style="margin-top:14px"><a class="link" href="{{ url_for('cve_list') }}">All CVEs and score breakdowns →</a></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Latest scan</h2><span class="meta">lab target</span></div>
+    {% if latest %}
+    <div class="scanline"><span class="dot {{ '' if latest['status'] == 'done' else 'off' }}"></span> Job #{{ latest['id'] }} {{ latest['status'] }}</div>
+    <div class="scanmeta">{{ latest['target'] }} · {{ latest['started_at'][:16].replace('T', ' ') if latest['started_at'] else '' }}</div>
+    {% if scan_summary %}
+    <div class="breakdown">
+      <div class="row"><div class="lab"><span class="sdot critical"></span> Confirmed</div><div class="n num">{{ scan_summary.confirmed }}</div></div>
+      <div class="row"><div class="lab"><span class="sdot high"></span> Potential</div><div class="n num">{{ scan_summary.potential }}</div></div>
+      <div class="row"><div class="lab"><span class="sdot info"></span> Unverified</div><div class="n num">{{ scan_summary.unverified }}</div></div>
+      <div class="row"><div class="lab"><span class="sdot none"></span> Info</div><div class="n num">{{ scan_summary.info }}</div></div>
+    </div>
+    {% if scan_summary.top_host %}<div class="note">Confirmed matches on {{ scan_summary.top_host }}.</div>{% endif %}
+    {% endif %}
+    <a class="btn" href="{{ url_for('scan_detail', scan_id=latest['id']) }}">Open scan details</a>
+    {% else %}
+    <div class="note">No scans yet. Run one from the CLI against the lab.</div>
+    {% endif %}
+  </div>
+</div>
 {% endblock %}

@@ -1,98 +1,103 @@
 {% extends "base.html" %}
-{% from "_macros.html" import band, stage %}
+{% from "_macros.html" import pri, stage, cve_link %}
 {% block title %}{{ cve.cve_id }}{% endblock %}
 {% block content %}
-<h1 class="mono">{{ cve.cve_id }}</h1>
-<p class="desc">{{ cve.description or 'No description.' }}</p>
+<div class="page-head">
+  <div class="titles">
+    <h1 class="mono" style="font-size:24px">{{ cve.cve_id }}</h1>
+    <div class="sub">{{ cve.cvss_severity or 'No' }} CVSS{% if cve.cvss_score is not none %} {{ cve.cvss_score }}{% endif %} ·
+      stage S{{ tl.current_stage }} · <a class="link" href="https://nvd.nist.gov/vuln/detail/{{ cve.cve_id }}" rel="noopener noreferrer" target="_blank">View on NVD ↗</a></div>
+  </div>
+</div>
 
-<section class="tiles">
-  <div class="tile"><span class="num">{{ score.score }}</span><span class="lbl">Risk score / 100</span></div>
-  <div class="tile"><span class="num">{{ band(score.band) }}</span><span class="lbl">Band</span></div>
-  <div class="tile"><span class="num">{{ stage(tl.current_stage) }}</span><span class="lbl">Current stage</span></div>
-  <div class="tile"><span class="num">{{ cve.cvss_score if cve.cvss_score is not none else '–' }}</span><span class="lbl">CVSS {{ cve.cvss_severity or '' }}</span></div>
-  <div class="tile"><span class="num">{{ '%.3f'|format(facts.epss) if facts.epss is not none else '–' }}</span>
-       <span class="lbl">EPSS{% if facts.epss_percentile is not none %} ({{ '%.1f'|format(facts.epss_percentile * 100) }}th pct){% endif %}</span></div>
-</section>
+<div class="banner" style="display:block">{{ cve.description or 'No description.' }}</div>
 
-<section class="card">
-  <h2>Exploitation timeline</h2>
-  <ol class="timeline">
-    {% for s in tl.stages %}
-      <li class="{{ 'reached' if s.reached else 'not' }}">
-        <span class="dot">S{{ s.stage }}</span>
-        <div>
-          <strong>{{ s.name }}</strong>
-          <span class="mono">{{ s.date or ('date not published' if s.reached else 'not reached') }}</span>
-          {% if s.source %}<span class="muted small">· {{ s.source }}</span>{% endif %}
-        </div>
-      </li>
-    {% endfor %}
-  </ol>
-  <p class="small">
-    {% if tl.days_to_exploit is not none %}S0 → S1: <strong>{{ tl.days_to_exploit }} days</strong>
-      {% if tl.exploit_before_publication %}<span class="warn">(exploit public before NVD publication)</span>{% endif %}. {% endif %}
-    {% if tl.days_to_kev is not none %}S0 → S2: <strong>{{ tl.days_to_kev }} days</strong>.{% endif %}
-  </p>
-</section>
+<div class="grid two-one">
+  <div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-head"><h2>Stage evidence</h2><span class="meta">
+        {% if tl.days_to_exploit is not none %}S0→S1 {{ tl.days_to_exploit }}d{% endif %}
+        {% if tl.days_to_kev is not none %} · S0→S2 {{ tl.days_to_kev }}d{% endif %}</span></div>
+      <table>
+        <tbody>
+        {% for s in tl.stages %}
+          <tr>
+            <td style="width:52px">{{ stage(s.stage) }}</td>
+            <td class="mono dim" style="width:110px">{{ s.date or ('—' if s.reached else '') }}</td>
+            <td>{% if s.reached %}{{ s.name }}{% if s.source %} <span class="dim small">· {{ s.source }}</span>{% endif %}{% else %}<span class="muted">{{ s.name }} — not reached</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if tl.exploit_before_publication %}<div class="note" style="color:var(--high)">Exploit was public before NVD publication.</div>{% endif %}
+    </div>
 
-<section class="card">
-  <h2>Why this score</h2>
-  <table>
-    <thead><tr><th>Factor</th><th class="r">Points</th><th class="r">Max</th><th>Reason</th></tr></thead>
-    <tbody>
-    {% for c in score.components %}
-      <tr><td class="mono">{{ c.factor }}</td><td class="r mono">{{ c.points }}</td><td class="r mono">{{ c.max }}</td>
-          <td>{{ c.reason }}</td></tr>
-    {% endfor %}
-      <tr class="total"><td>Total</td><td class="r mono">{{ score.score }}</td><td class="r mono">100</td><td>{{ band(score.band) }}</td></tr>
-    </tbody>
-  </table>
-</section>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-head"><h2>Public exploits</h2><span class="meta">{{ exploits|length }}</span></div>
+      {% if exploits %}
+      <table>
+        <thead><tr><th>Source</th><th>Reference</th><th>Title</th><th>Date</th><th>Quality</th></tr></thead>
+        <tbody>
+        {% for e in exploits %}
+          <tr><td class="dim">{{ e.source }}</td>
+              <td><a class="link mono" href="{{ e.url }}" rel="noopener noreferrer" target="_blank">{{ e.ref }}</a></td>
+              <td>{{ e.title }}</td><td class="mono dim">{{ e.published or '—' }}</td>
+              <td class="dim">{% if e.source == 'exploitdb' %}{{ 'verified' if e.verified else 'unverified' }}{% else %}rank {{ e.msf_rank }}{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<div class="note">No public exploit in Exploit-DB or Metasploit.</div>{% endif %}
+    </div>
 
-{% if kev %}
-<section class="card">
-  <h2>CISA KEV</h2>
-  <dl class="kv">
-    <dt>Product</dt><dd>{{ kev.vendor }} {{ kev.product }}</dd>
-    <dt>Added</dt><dd class="mono">{{ kev.date_added }}</dd>
-    <dt>Due date</dt><dd class="mono">{{ kev.due_date }}</dd>
-    <dt>Ransomware</dt><dd>{{ 'Known' if kev.ransomware_use else 'Unknown' }}</dd>
-    <dt>Required action</dt><dd>{{ kev.required_action }}</dd>
-  </dl>
-</section>
-{% endif %}
+    {% if seen_in %}
+    <div class="card">
+      <div class="card-head"><h2>Seen in lab scans</h2></div>
+      <table>
+        <thead><tr><th>Scan</th><th>Host and port</th><th>Confidence</th></tr></thead>
+        <tbody>
+        {% for s in seen_in %}
+          <tr><td><a class="link" href="{{ url_for('report_view', scan_id=s.scan_id) }}">#{{ s.scan_id }}</a></td>
+              <td class="mono">{{ s.host }}:{{ s.port }}</td>
+              <td><span class="conf {{ s.confidence }}">{{ s.confidence }}</span></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
 
-<section class="card">
-  <h2>Public exploits <span class="muted small">{{ exploits|length }}</span></h2>
-  {% if exploits %}
-  <table>
-    <thead><tr><th>Source</th><th>Reference</th><th>Title</th><th>Date</th><th>Quality</th></tr></thead>
-    <tbody>
-    {% for e in exploits %}
-      <tr><td>{{ e.source }}</td><td class="mono"><a href="{{ e.url }}" rel="noopener noreferrer" target="_blank">{{ e.ref }}</a></td>
-          <td>{{ e.title }}</td><td class="mono">{{ e.published or '–' }}</td>
-          <td>{% if e.source == 'exploitdb' %}{{ 'verified' if e.verified else 'unverified' }}{% else %}rank {{ e.msf_rank }}{% endif %}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% else %}<p class="muted">No public exploit in Exploit-DB or Metasploit.</p>{% endif %}
-</section>
+  <div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-head"><h2>Score breakdown</h2><span class="meta">{{ cve.cve_id }}</span></div>
+      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:4px">
+        <span style="font-size:40px;font-weight:500;letter-spacing:-0.02em" class="num">{{ score.score }}</span>
+        <span class="dim">of 100</span>
+        <span style="margin-left:auto">{{ pri(score.band) }}</span>
+      </div>
+      <div class="stagebar" style="height:6px;margin:8px 0 18px">
+        <span class="s3" style="width:{{ score.score }}%"></span><span style="width:{{ 100 - score.score }}%;background:var(--raised)"></span>
+      </div>
+      {% for c in score.components %}
+      <div class="breakdown"><div class="row">
+        <div class="lab"><span class="sdot critical"></span>
+          <div>{{ c.factor }}<div class="dim small mono">{{ c.reason }}</div></div></div>
+        <div class="n strong num">+{{ c.points }}</div>
+      </div></div>
+      {% endfor %}
+      <div class="note">EPSS {{ '%.3f'|format(facts.epss) if facts.epss is not none else '—' }}{% if facts.epss_percentile is not none %} · {{ '%.0f'|format(facts.epss_percentile * 100) }}th percentile{% endif %}</div>
+    </div>
 
-{% if seen_in %}
-<section class="card">
-  <h2>Seen in lab scans</h2>
-  <table>
-    <thead><tr><th>Scan</th><th>Host:port</th><th>Confidence</th></tr></thead>
-    <tbody>
-    {% for s in seen_in %}
-      <tr><td><a href="{{ url_for('scan_detail', scan_id=s.scan_id) }}">#{{ s.scan_id }}</a></td>
-          <td class="mono">{{ s.host }}:{{ s.port }}</td><td><span class="conf conf-{{ s.confidence }}">{{ s.confidence }}</span></td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</section>
-{% endif %}
-
-<p class="small"><a href="https://nvd.nist.gov/vuln/detail/{{ cve.cve_id }}" rel="noopener noreferrer" target="_blank">View on NVD ↗</a>
-   {% if cve.cvss_vector %} · <span class="mono">{{ cve.cvss_vector }}</span>{% endif %}</p>
+    {% if kev %}
+    <div class="card">
+      <div class="card-head"><h2>CISA KEV</h2></div>
+      <div class="breakdown">
+        <div class="row"><div class="lab dim">Product</div><div class="n">{{ kev.vendor }} {{ kev.product }}</div></div>
+        <div class="row"><div class="lab dim">Added</div><div class="n mono">{{ kev.date_added }}</div></div>
+        <div class="row"><div class="lab dim">Due date</div><div class="n mono">{{ kev.due_date }}</div></div>
+        <div class="row"><div class="lab dim">Ransomware</div><div class="n">{{ 'Known' if kev.ransomware_use else 'Unknown' }}</div></div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
 {% endblock %}

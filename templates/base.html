@@ -7,20 +7,52 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <header class="top">
-    <a class="brand" href="{{ url_for('dashboard') }}">VulnChronix</a>
-    <nav>
-      <a href="{{ url_for('dashboard') }}" {% if request.endpoint == 'dashboard' %}class="on"{% endif %}>Dashboard</a>
-      <a href="{{ url_for('cve_list') }}" {% if request.endpoint in ('cve_list', 'cve_detail') %}class="on"{% endif %}>CVEs</a>
-      <a href="{{ url_for('scan_list') }}" {% if request.endpoint in ('scan_list', 'scan_detail') %}class="on"{% endif %}>Lab scans</a>
-    </nav>
-    <form class="search" action="{{ url_for('cve_list') }}">
-      <input name="q" placeholder="Search CVE ID or text" value="{{ request.args.get('q', '') }}">
-    </form>
-  </header>
-  <main>
-    {% block content %}{% endblock %}
-  </main>
-  <footer>VulnChronix · CVE exploitation timeline &amp; lab VAPT · read-only view</footer>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('dashboard') }}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        VulnChronix
+      </a>
+
+      <nav class="nav">
+        <a href="{{ url_for('dashboard') }}" {% if request.endpoint == 'dashboard' %}class="on"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Overview
+        </a>
+        <a href="{{ url_for('cve_list') }}" {% if request.endpoint in ('cve_list', 'cve_detail') %}class="on"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Intelligence
+        </a>
+        <a href="{{ url_for('recon_view') }}" {% if request.endpoint in ('recon_view', 'scan_list', 'scan_detail') %}class="on"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          Reconnaissance
+        </a>
+        <a href="{{ url_for('vapt_view') }}" {% if request.endpoint == 'vapt_view' %}class="on"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+          VAPT
+        </a>
+        <a href="{{ url_for('report_view') }}" {% if request.endpoint == 'report_view' %}class="on"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 13h6M9 17h6"/></svg>
+          Assessment report
+        </a>
+      </nav>
+
+      <div>
+        <div class="nav-label">Lab scope</div>
+        {% for net in lab_networks %}
+        <div class="scope-box">
+          <div class="net">{{ net }}</div>
+          <div class="valid"><span class="dot"></span> Host-only, scan-locked</div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="side-foot">Read-only view · scans run from the CLI against the lab only</div>
+    </aside>
+
+    <main class="main">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
 </body>
 </html>

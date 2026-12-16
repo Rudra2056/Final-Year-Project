@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sevpill, cve_link %}
+{% block title %}VAPT{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="titles">
+    <h1>VAPT</h1>
+    {% if scan %}<div class="sub">Job #{{ scan.id }} · {{ scan.target }} · {{ scan.started_at[:16].replace('T',' ') }}</div>
+    {% else %}<div class="sub">No scans yet</div>{% endif %}
+  </div>
+</div>
+
+{% if not scan %}
+<div class="banner">No VAPT has been run. Start a scan from the CLI against the lab.</div>
+{% else %}
+<div class="tiles">
+  <div class="tile"><div class="k">Findings</div><div class="v num">{{ total }}</div><div class="foot">total</div></div>
+  <div class="tile"><div class="k">Nuclei</div><div class="v num">{{ by_tool.get('nuclei', 0) }}</div><div class="foot">curated CVE templates</div></div>
+  <div class="tile"><div class="k">Header check</div><div class="v num">{{ by_tool.get('headers', 0) }}</div><div class="foot">header and cookie gaps</div></div>
+  <div class="tile"><div class="k">Critical + high</div><div class="v num">{{ by_sev.get('critical',0) + by_sev.get('high',0) }}</div><div class="foot">by tool severity</div></div>
+</div>
+
+<div class="grid two-one">
+  <div class="card">
+    <div class="card-head"><h2>Findings</h2><span class="meta">{{ total }} findings</span></div>
+    <table>
+      <thead><tr><th>Tool</th><th>Host and port</th><th>Finding</th><th>CVE</th><th>Severity</th></tr></thead>
+      <tbody>
+      {% for f in findings %}
+        <tr>
+          <td class="dim">{{ f.tool }}</td>
+          <td class="mono">{{ f.matched_at or (f.host ~ (':' ~ f.port if f.port else '')) }}</td>
+          <td>{{ f.name }}{% if f.evidence %}<div class="dim small">{{ f.evidence }}</div>{% endif %}</td>
+          <td>{% for c in (f.cve_ids or '').split(',') if c %}{{ cve_link(c) }} {% endfor %}</td>
+          <td>{{ sevpill(f.severity) }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="muted">No findings.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>By tool severity</h2></div>
+    {% for s in ['critical','high','medium','low','info'] %}
+    {% set n = by_sev.get(s, 0) %}
+    <div class="sevrow">
+      <div class="lab"><span class="sdot {{ s if s != 'info' else 'none' }}"></span> {{ s|capitalize }}</div>
+      <div class="n num">{{ n }}</div>
+      <div class="pct num">{{ '%.1f'|format(100 * n / total if total else 0) }}%</div>
+      <div class="track"><i class="fill {{ s if s != 'info' else 'none' }}" style="width:{{ 100 * n / total if total else 0 }}%"></i></div>
+    </div>
+    {% endfor %}
+    <div class="note">Tool severity before correlation. A Nuclei match confirms a CVE only when its template names that CVE on the same host and port.</div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

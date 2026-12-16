@@ -1,27 +1,31 @@
 {% extends "base.html" %}
-{% block title %}Lab scans{% endblock %}
+{% block title %}Scans{% endblock %}
 {% block content %}
-<h1>Lab scans</h1>
-<p class="small">
-  Allowed lab networks:
-  {% if lab %}<span class="mono">{{ lab|join(', ') }}</span>{% else %}<span class="warn">none configured, every scan is refused</span>{% endif %}.
-  Scans are started from the command line: <code>recon.py</code> → <code>vapt.py</code> → <code>correlate.py</code>.
-</p>
+<div class="page-head">
+  <div class="titles">
+    <h1>Scans</h1>
+    <div class="sub">Each scan is a recon → VAPT → correlation run against the lab. Started from the CLI.</div>
+  </div>
+</div>
 
-<table>
-  <thead><tr><th>#</th><th>Target</th><th>Status</th><th>Started</th><th class="r">Services</th><th class="r">Findings</th><th class="r">CVEs</th></tr></thead>
-  <tbody>
-  {% for s in scans %}
-    <tr>
-      <td><a href="{{ url_for('scan_detail', scan_id=s.id) }}">{{ s.id }}</a></td>
-      <td class="mono">{{ s.target }}</td>
-      <td><span class="status status-{{ s.status }}">{{ s.status }}</span></td>
-      <td class="mono">{{ s.started_at }}</td>
-      <td class="r">{{ s.services }}</td><td class="r">{{ s.findings }}</td><td class="r">{{ s.cves }}</td>
-    </tr>
-  {% else %}
-    <tr><td colspan="7" class="muted">No scans yet.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+<div class="card">
+  <div class="card-head"><h2>Scan jobs</h2><span class="meta">{{ scans|length }}</span></div>
+  <table>
+    <thead><tr><th>#</th><th>Target</th><th>Status</th><th>Started</th><th class="r">Services</th><th class="r">Findings</th><th class="r">CVEs</th><th></th></tr></thead>
+    <tbody>
+    {% for s in scans %}
+      <tr>
+        <td class="mono">{{ s.id }}</td>
+        <td class="mono">{{ s.target }}</td>
+        <td><span class="status {{ s.status }}">{{ s.status }}</span></td>
+        <td class="mono dim">{{ s.started_at[:16].replace('T',' ') }}</td>
+        <td class="r num">{{ s.services }}</td><td class="r num">{{ s.findings }}</td><td class="r num">{{ s.cves }}</td>
+        <td class="r"><a class="link" href="{{ url_for('report_view', scan_id=s.id) }}">Report →</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="muted">No scans yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}
