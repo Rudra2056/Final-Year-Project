@@ -4,15 +4,17 @@ Final year project by Rudra Bahadur Sunuwar.
 
 VulnChronix is a CVE intelligence tool built in Python (Flask and SQLite) and run on Kali Linux. It collects vulnerability data from NVD, CISA KEV and EPSS, builds a timeline for each CVE and gives it an explainable risk score. A small recon and VAPT layer scans lab targets, and a correlation engine links what it finds back to known CVEs.
 
+![Overview dashboard](docs/screenshots/overview.png)
+
 ## Status
 
 | Part | State |
 |---|---|
 | Intelligence collection (NVD, CISA KEV, EPSS, Exploit-DB, Metasploit) | Done, verified against live sources |
 | S0–S3 exploitation timeline and risk score | Done |
-| Recon (Nmap, WhatWeb) and VAPT (Nuclei, security headers) | Built and unit-tested; live lab run pending |
-| Correlation of findings to CVEs | Built and unit-tested; live lab run pending |
-| Web dashboard (Flask, read-only) | Done |
+| Recon (Nmap, WhatWeb) and VAPT (Nuclei, security headers) | Done, verified on Metasploitable 2 |
+| Correlation of findings to CVEs | Done, verified on Metasploitable 2 |
+| Web dashboard (Flask, read-only) | Done — five sections (Overview, Intelligence, Reconnaissance, VAPT, Assessment report) |
 | Tests | 115 `unittest` tests, all passing ([report](docs/TEST_REPORT.pdf)) |
 
 ## How it works
@@ -87,11 +89,11 @@ python risk.py --cve CVE-2011-2523         # explain one CVE
 Set the lab network first in `config.py`:
 
 ```python
-LAB_NETWORKS = ["192.168.59.0/24"]   # host-only network with Metasploitable 2
+LAB_NETWORKS = ["192.168.56.101/32"]   # host-only Metasploitable 2
 ```
 
 ```bash
-python recon.py 192.168.59.138        # Nmap + WhatWeb  -> prints scan id
+python recon.py 192.168.56.101        # Nmap + WhatWeb  -> prints scan id
 python vapt.py 1                      # Nuclei + security headers on scan 1
 python correlate.py 1                 # link scan 1 to CVEs, ranked by risk
 ```
@@ -100,8 +102,27 @@ python correlate.py 1                 # link scan 1 to CVEs, ranked by risk
 
 ```bash
 python app.py                          # http://127.0.0.1:5000 (Kali only)
-python app.py --host 192.168.59.200    # also reachable from the Windows host over host-only
+python app.py --host 192.168.56.10     # also reachable from the Windows host over host-only
 ```
+
+The dashboard is a dark, read-only view with a sidebar and five sections. Figures below are from a live run against Metasploitable 2.
+
+<details>
+<summary>Dashboard screenshots</summary>
+
+**Intelligence** — every stored CVE with its stage, KEV status, EPSS and score, plus the EPSS distribution and scoring rules.
+![Intelligence](docs/screenshots/intelligence.png)
+
+**Reconnaissance** — open ports, services and web technologies.
+![Reconnaissance](docs/screenshots/reconnaissance.png)
+
+**VAPT** — Nuclei and security-header findings with a severity breakdown.
+![VAPT](docs/screenshots/vapt.png)
+
+**Assessment report** — correlations grouped into Confirmed, Potential, Unverified and Info, each with an asset score.
+![Assessment report](docs/screenshots/report.png)
+
+</details>
 
 ## Safety
 
@@ -127,9 +148,13 @@ python app.py --host 192.168.59.200    # also reachable from the Windows host ov
 ├── recon.py             Nmap + WhatWeb
 ├── vapt.py              Nuclei + security headers
 ├── correlate.py         findings and services -> CVEs
-├── app.py               Flask dashboard
-├── templates/, static/  dashboard pages and CSS
-├── tests/               unittest suite
-├── docs/                test report
+├── app.py               Flask dashboard (Overview, Intelligence, Recon, VAPT, Report)
+├── templates/, static/  dashboard pages and dark theme
+├── tests/               115 unittest tests
+├── docs/                test report and screenshots
 └── data/                SQLite database (not committed)
 ```
+
+## Licence
+
+MIT — see [LICENSE](LICENSE). Academic final-year project; use the scanning layer only against systems you own.
