@@ -1,0 +1,14 @@
+# Normalise line endings for text files
+* text=auto eol=lf
+
+# Python and web sources
+*.py    text diff=python
+*.html  text
+*.css   text
+*.sql   text
+*.md    text
+
+# Binary assets
+*.png   binary
+*.pdf   binary
+*.db    binary
