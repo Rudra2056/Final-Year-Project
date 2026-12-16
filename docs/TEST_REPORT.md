@@ -1,10 +1,10 @@
 # VulnChronix — Software Testing Report
 
 - **Author:** Rudra Bahadur Sunuwar
-- **Date:** 2026-12-16
+- **Date:** 2026-12-17
 - **Command:** `python -m unittest -v` (from the project root)
 - **Python:** 3.14.10
-- **Result:** **115 tests, 115 passed, 0 failed, 0 errors (~0.34s)**
+- **Result:** **190 tests, 190 passed, 0 failed, 0 errors (~1.0s)**
 
 ## 1. Introduction
 
@@ -45,11 +45,11 @@ Testing is organised at two levels: an automated unit and integration suite
 
 | Metric | Result |
 |---|---|
-| Test modules | 12 |
-| Test methods | 115 |
-| Passed | 115 |
+| Test modules | 20 |
+| Test methods | 190 |
+| Passed | 190 |
 | Failed / errors | 0 |
-| Run time | ~0.34 seconds |
+| Run time | ~1.0 seconds |
 | Command | `python -m unittest -v` |
 
 ## 5. Coverage by module
@@ -68,7 +68,15 @@ Testing is organised at two levels: an automated unit and integration suite
 | `test_app.py` | Flask dashboard & bind guard | 14 |
 | `test_db.py` | Database layer | 3 |
 | `test_config.py` | Configuration | 4 |
-| **Total** | | **115** |
+| `test_report.py` | PDF assessment report | 11 |
+| `test_timeline_analytics.py` | Exploitation time-gap analysis (Feature 1) | 10 |
+| `test_epss_history.py` | Historical EPSS monitoring (Feature 2) | 12 |
+| `test_remediation.py` | Remediation management (Feature 3) | 12 |
+| `test_assets.py` | Asset inventory (Feature 4) | 8 |
+| `test_asset_risk.py` | Asset-aware risk scoring (Feature 4) | 10 |
+| `test_benchmark.py` | CVSS vs VulnChronix vs asset-aware ranking | 4 |
+| `test_dashboard_features.py` | Dashboard views for the four new features | 8 |
+| **Total** | | **190** |
 
 ## 6. Detailed test cases
 
@@ -249,6 +257,121 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_delay_with_and_without_key` | The API delay differs with and without an NVD API key. |
 | `test_max_window_days_is_120` | The NVD query window is capped at 120 days. |
 
+### test_report.py — PDF assessment report — 11 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_gather_tiers_and_counts` | Findings are grouped into the correct tiers with correct counts. |
+| `test_build_report_writes_valid_pdf` | A valid PDF file is produced. |
+| `test_build_report_default_path` | The default output path is used when none is given. |
+| `test_report_bytes_in_memory` | The report can be produced as in-memory bytes (for streaming). |
+| `test_latest_scan_when_none` | With no scan id, the latest scan is used. |
+| `test_unknown_scan_raises` | An unknown scan id raises. |
+| `test_no_scans_returns_none` | With no scans at all, the builder returns `None`. |
+| `test_report_pdf_route` | The PDF download route returns a PDF. |
+| `test_report_pdf_latest` | The latest-scan PDF route works. |
+| `test_report_pdf_unknown_scan_404` | An unknown scan id returns HTTP 404. |
+| `test_report_page_has_download_link` | The report page shows a PDF download link. |
+
+### test_timeline_analytics.py — Exploitation time-gap analysis (Feature 1) — 10 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_normal_gaps_from_example` | Publication→exploit→KEV gaps are computed correctly. |
+| `test_missing_dates_are_unknown_not_zero` | A missing date is "Unknown", never counted as 0. |
+| `test_same_day` | A same-day event is a gap of 0. |
+| `test_exploit_before_publication_is_negative` | Exploit evidence before publication gives a negative gap. |
+| `test_kev_without_exploit_leaves_exploit_gaps_unknown` | No exploit evidence leaves the exploit gaps Unknown. |
+| `test_ransomware_is_flag_only_no_date_invented` | The ransomware stage is a flag; no date is invented. |
+| `test_kev_source_names_the_listing_not_exploitation` | The KEV date is labelled as the listing date, not first exploitation. |
+| `test_analyse_cve` | Per-CVE analysis returns the expected structure. |
+| `test_summary_stats_and_examples` | Summary statistics (count/median/mean/min/max) and examples are correct. |
+| `test_empty_bucket_reports_no_data` | An interval with no data reports "no data", not a zero. |
+
+### test_epss_history.py — Historical EPSS monitoring (Feature 2) — 12 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_snapshot_copies_epss_and_prevents_duplicates` | A snapshot stores EPSS and never duplicates `(cve, date)`. |
+| `test_record_returns_false_on_duplicate` | Recording a duplicate observation is a no-op. |
+| `test_history_sorted_oldest_first` | History is returned oldest-first. |
+| `test_trend_windows_and_direction` | 7/14/30-day change and direction are computed correctly. |
+| `test_insufficient_history_is_none_not_zero` | Too little history yields `None`, not a fabricated 0. |
+| `test_stable_when_change_tiny` | A tiny change is classified "stable" per the configured band. |
+| `test_no_history_returns_none` | A CVE with no history returns `None`. |
+| `test_rising_lists_biggest_increases` | The risers list surfaces the biggest increases. |
+| `test_parse_time_series` | The FIRST API time-series response is parsed. |
+| `test_rate_limit_then_raises` | A 429 rate limit raises an API error rather than inventing data. |
+| `test_invalid_json_raises` | An invalid API response raises. |
+| `test_backfill_skips_failing_cve` | A failing CVE is skipped during backfill, not faked. |
+
+### test_remediation.py — Remediation management (Feature 3) — 12 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_open_creates_item_and_history` | Opening an item creates it and an initial history entry. |
+| `test_open_is_idempotent` | Opening twice does not create duplicates. |
+| `test_status_change_records_history` | Each status change is recorded in the history trail. |
+| `test_invalid_status_rejected` | An invalid status raises `ValueError`. |
+| `test_all_configured_statuses_accepted` | Every configured status is accepted. |
+| `test_set_status_creates_item_if_missing` | Setting status on a new finding creates the item. |
+| `test_resolution_is_explicit_not_automatic` | A finding is never auto-resolved; resolution is explicit. |
+| `test_summary_counts_all_statuses` | The summary includes every status, even at zero. |
+| `test_priority_from_risk_and_confidence` | Priority maps from risk band and drops a level for low confidence. |
+| `test_refs_include_authoritative_links_only` | Advisory refs include NVD and CISA KEV links. |
+| `test_refs_do_not_fabricate_patch_versions` | No specific patch version is fabricated. |
+| `test_refs_without_kev` | A non-KEV CVE still returns NVD references. |
+
+### test_assets.py — Asset inventory (Feature 4) — 8 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_level_names_resolve` | Named criticality/exposure levels resolve to 0–100 values. |
+| `test_out_of_range_rejected` | Out-of-range values are rejected. |
+| `test_unknown_level_rejected` | An unknown level name is rejected. |
+| `test_upsert_creates_and_updates` | Upsert creates an asset and updates it without losing fields. |
+| `test_upsert_requires_ip` | An upsert without an IP is rejected. |
+| `test_resolve_asset_defaults_when_unknown` | An unknown asset falls back to documented defaults. |
+| `test_discover_from_scan_creates_unreviewed_stubs` | Discovery creates unreviewed asset stubs from a scan. |
+| `test_discover_preserves_reviewed_values` | Discovery never overwrites analyst-reviewed values. |
+
+### test_asset_risk.py — Asset-aware risk scoring (Feature 4) — 10 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_spec_example` | The worked example (85/100/90/80 → 87.5) is reproduced exactly. |
+| `test_boundaries_stay_in_range` | The contextual score stays within 0–100 at the boundaries. |
+| `test_missing_global_risk_treated_as_zero` | A missing global risk is treated as 0, not skipped. |
+| `test_components_sum_to_score` | The factor contributions sum to the final score. |
+| `test_weights_sum_to_one` | The configured contextual weights sum to 1.0. |
+| `test_known_asset_changes_score_vs_default` | A reviewed asset changes the score versus defaults. |
+| `test_unknown_asset_uses_flagged_defaults` | An unknown asset uses flagged default values. |
+| `test_low_confidence_scores_below_confirmed` | A low-confidence match scores below a confirmed one. |
+| `test_rebuild_persists_one_row_per_match` | A rebuild persists one row per finding (no duplicates). |
+| `test_compare_returns_deltas` | The comparison returns global-to-contextual deltas. |
+
+### test_benchmark.py — Ranking benchmark — 4 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_rankings_have_all_three_scores` | Each finding carries CVSS, global and contextual ranks. |
+| `test_rankings_can_differ` | CVSS and VulnChronix rankings can differ (exploit/KEV lifts a lower-CVSS CVE). |
+| `test_compare_reports_agreement_metrics` | Overlap and Spearman agreement metrics are reported. |
+| `test_spearman_none_when_too_few` | Spearman is `None` when there are too few items. |
+
+### test_dashboard_features.py — Dashboard views for the new features — 8 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_timeline_analytics_view` | The time-gap analysis page renders. |
+| `test_epss_trends_view` | The EPSS trends page renders with the EPSS-meaning disclaimer. |
+| `test_epss_trend_lookup` | A per-CVE EPSS trend lookup renders. |
+| `test_assets_view_and_detail` | The asset inventory and asset detail pages render. |
+| `test_unknown_asset_404` | An unknown asset returns HTTP 404. |
+| `test_remediation_view` | The remediation page renders and states findings are never auto-resolved. |
+| `test_benchmark_view` | The benchmark page renders. |
+| `test_still_no_scan_launching_endpoint` | The new views add no endpoint that can launch a scan (still read-only). |
+
 ## 7. Live end-to-end testing (lab)
 
 Beyond the automated suite, the complete pipeline (recon → VAPT → correlation) was run
@@ -273,8 +396,12 @@ evidence captured at the moment of the scan, not a permanent property of the tar
 
 ## 8. Conclusion
 
-All 115 automated tests pass, covering data collection, risk scoring, the exploitation
+All 190 automated tests pass, covering data collection, risk scoring, the exploitation
 timeline, reconnaissance, VAPT, correlation and the Flask dashboard, together with the
-safety controls that confine scanning to the authorised lab. The pipeline has also been
-verified live against Metasploitable 2. On the evidence of both the automated suite and
-the live runs, VulnChronix behaves correctly and safely for its intended use.
+five advanced features (time-gap analysis, historical EPSS monitoring, remediation
+management, asset-aware risk scoring and the ranking benchmark) and the safety controls
+that confine scanning to the authorised lab. The new tests specifically verify the
+honesty rules — missing dates reported as "Unknown" not 0, EPSS values never invented,
+no patch versions fabricated, and findings never auto-resolved. The pipeline has also
+been verified live against Metasploitable 2. On the evidence of both the automated suite
+and the live runs, VulnChronix behaves correctly and safely for its intended use.

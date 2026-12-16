@@ -36,6 +36,21 @@ EPSS_TIMEOUT_SECONDS = 120
 EPSS_MAX_RETRIES = 3
 EPSS_RETRY_DELAY_SECONDS = 5
 
+# ---- Historical EPSS monitoring (Feature 2) ----
+# FIRST EPSS API: time-series history for a CVE (api.first.org/data/v1/epss).
+# EPSS estimates the probability of exploitation ACTIVITY in the next 30 days;
+# it does NOT confirm that a particular asset is vulnerable.
+EPSS_API_URL = "https://api.first.org/data/v1/epss"
+EPSS_API_TIMEOUT_SECONDS = 30
+EPSS_API_MAX_RETRIES = 3
+EPSS_API_RETRY_DELAY_SECONDS = 5
+# Windows (days) over which score changes are reported.
+EPSS_TREND_WINDOWS = [7, 14, 30]
+# A change (in probability, 0-1) smaller than this counts as "stable".
+EPSS_STABLE_BAND = 0.01
+# A change at or above this magnitude is "significant" (alert threshold).
+EPSS_ALERT_DELTA = 0.10
+
 # Public exploit evidence: local files shipped with Kali (update with apt / searchsploit -u)
 EXPLOITDB_CSV = Path("/usr/share/exploitdb/files_exploits.csv")
 METASPLOIT_METADATA = Path("/usr/share/metasploit-framework/db/modules_metadata_base.json")
@@ -52,6 +67,38 @@ RISK_WEIGHTS = {
 # Score bands, highest first: (minimum score, band name)
 RISK_BANDS = [(75, "CRITICAL"), (50, "HIGH"), (25, "MEDIUM"), (0, "LOW")]
 MSF_RELIABLE_RANK = 500      # Metasploit "great" (600 = excellent)
+
+# ---- Asset-aware (contextual) risk scoring (Feature 4) ----
+# The global CVE risk score above is NOT changed. This adds a SEPARATE
+# contextual score that weighs the CVE risk together with the asset's exposure
+# and importance and the confidence of the correlation. All four inputs are
+# normalised to 0-100 and combined with these weights.
+#
+# INITIAL HEURISTIC WEIGHTS - they sum to 1.0 and REQUIRE validation against
+# manually verified lab findings before any strong claim is made about them.
+CONTEXTUAL_RISK_WEIGHTS = {
+    "cve_risk":    0.60,   # the global CVE risk score (0-100)
+    "exposure":    0.15,   # how reachable the asset is (0-100)
+    "confidence":  0.15,   # how sure the correlation is (0-100, from the tiers)
+    "criticality": 0.10,   # how important the asset is (0-100)
+}
+# Evidence confidence tier -> a 0-100 score. Heuristic, not a probability.
+CONFIDENCE_SCORE = {"confirmed": 100, "likely": 70, "possible": 40}
+# Defaults used (and flagged) when an asset has no inventory record yet.
+ASSET_DEFAULT_CRITICALITY = 50
+ASSET_DEFAULT_EXPOSURE = 50
+# Named levels analysts can use instead of a raw 0-100 number.
+ASSET_CRITICALITY_LEVELS = {"low": 25, "medium": 50, "high": 75, "critical": 100}
+ASSET_EXPOSURE_LEVELS = {"isolated": 10, "internal": 40, "restricted": 60,
+                         "dmz": 80, "internet": 100}
+
+# ---- Remediation management (Feature 3) ----
+# The statuses an analyst can set on a finding. A finding is NEVER auto-resolved
+# merely because a later scan did not see it; resolution is an explicit action.
+REMEDIATION_STATUSES = [
+    "Open", "Under review", "In progress", "Mitigated", "Resolved", "Risk accepted",
+]
+REMEDIATION_DEFAULT_STATUS = "Open"
 
 # ---- Scanning scope ----
 # ONLY these networks may be scanned. Empty list = every scan is refused.

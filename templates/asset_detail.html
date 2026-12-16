@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cve_link %}
+{% block title %}{{ asset.ip }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="titles">
+    <h1>{{ asset.ip }}</h1>
+    <div class="sub">{{ asset.hostname or 'no hostname' }} · {{ asset.os or 'OS unknown' }}
+      {% if not asset.reviewed %}· <span class="pri medium">default values, not reviewed</span>{% endif %}</div>
+  </div>
+  <a class="btn" href="{{ url_for('assets_view') }}">All assets</a>
+</div>
+
+<div class="grid two-one" style="margin-bottom:16px">
+  <div class="card">
+    <div class="card-head"><h2>Asset</h2></div>
+    <div class="breakdown">
+      <div class="row"><div class="lab dim">Criticality</div><div class="n num">{{ asset.criticality }} / 100</div></div>
+      <div class="row"><div class="lab dim">Exposure</div><div class="n num">{{ asset.exposure }} / 100</div></div>
+      <div class="row"><div class="lab dim">Reviewed</div><div class="n">{{ 'yes' if asset.reviewed else 'no (defaults)' }}</div></div>
+      {% if asset.notes %}<div class="row"><div class="lab dim">Notes</div><div class="n">{{ asset.notes }}</div></div>{% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Contextual weights</h2></div>
+    <div class="breakdown">
+      {% for k, v in weights.items() %}
+      <div class="row"><div class="lab dim">{{ k.replace('_',' ') }}</div><div class="n num">{{ (v*100)|int }}%</div></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="card-head"><h2>Open services</h2><span class="meta">{{ services|length }}</span></div>
+  {% if not services %}<div class="note">No services recorded for this asset.</div>
+  {% else %}
+  <table>
+    <thead><tr><th>Port</th><th>Service</th><th>Product</th><th>Version</th></tr></thead>
+    <tbody>
+      {% for s in services %}
+      <tr><td class="mono">{{ s.port }}/{{ s.protocol }}</td><td>{{ s.service or '—' }}</td>
+          <td>{{ s.product or '—' }}</td><td class="mono dim">{{ s.version or '' }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Asset-aware risk</h2><span class="meta">global CVE risk vs contextual, highest first</span></div>
+  {% if not risks %}<div class="note">No correlated CVEs for this asset.</div>
+  {% else %}
+  <table>
+    <thead><tr><th>CVE</th><th>Port</th><th>Confidence</th><th>Global</th><th>Contextual</th><th>Δ</th></tr></thead>
+    <tbody>
+      {% for r in risks[:60] %}
+      <tr>
+        <td>{{ cve_link(r.cve_id) }}</td>
+        <td class="mono dim">{{ r.port }}</td>
+        <td><span class="conf">{{ r.confidence_label }}</span></td>
+        <td class="num dim">{{ '%.0f'|format(r.global_risk) if r.global_risk is not none else '—' }}</td>
+        <td class="num">{{ r.contextual_score }}</td>
+        <td class="num {{ 'crit-up' if r.delta and r.delta > 0 }}">{{ '%+.1f'|format(r.delta) if r.delta is not none else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="note">Contextual = global CVE risk ×{{ (weights.cve_risk*100)|int }}% + exposure ×{{ (weights.exposure*100)|int }}% + confidence ×{{ (weights.confidence*100)|int }}% + criticality ×{{ (weights.criticality*100)|int }}%. Initial heuristic weights, pending validation. A low-confidence match is never shown as confirmed.</div>
+  {% endif %}
+</div>
+{% endblock %}

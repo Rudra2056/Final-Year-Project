@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cve_link %}
+{% block title %}Remediation{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="titles">
+    <h1>Remediation</h1>
+    <div class="sub">Analyst-managed status per finding · read-only view, updated from the CLI</div>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:16px">
+  A finding is never auto-resolved because a later scan did not see it — resolution is an explicit,
+  recorded action. Manage items with <span class="mono">python remediation.py status &lt;CVE&gt; &lt;host&gt; &lt;port&gt; "Resolved"</span>.
+</div>
+
+{% set total = summary.values()|sum %}
+{% if not total %}
+<div class="banner">
+  No remediation items yet. Open one with
+  <span class="mono">python remediation.py open &lt;CVE&gt; &lt;host&gt; &lt;port&gt;</span>.
+</div>
+{% else %}
+
+<div class="filters">
+  <a class="chip {{ 'on' if not active }}" href="{{ url_for('remediation_view') }}">All <span class="num">{{ total }}</span></a>
+  {% for s in statuses %}
+  <a class="chip {{ 'on' if active == s }}" href="{{ url_for('remediation_view', status=s) }}">{{ s }} <span class="num">{{ summary[s] }}</span></a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>{{ active or 'All items' }}</h2><span class="meta">{{ items|length }}</span></div>
+  {% if not items %}<div class="note">No items with this status.</div>
+  {% else %}
+  <table>
+    <thead><tr><th>Priority</th><th>Status</th><th>CVE</th><th>Host:port</th><th>Assignee</th><th>Updated</th></tr></thead>
+    <tbody>
+      {% for r in items %}
+      <tr>
+        <td><span class="pri {{ {'P1':'critical','P2':'high','P3':'medium','P4':'low'}.get(r.priority,'low') }}">{{ r.priority or '—' }}</span></td>
+        <td>{{ r.status }}</td>
+        <td>{{ cve_link(r.cve_id) }}</td>
+        <td class="mono">{{ r.host }}{% if r.port %}:{{ r.port }}{% endif %}</td>
+        <td class="dim">{{ r.assignee or '—' }}</td>
+        <td class="mono dim">{{ (r.updated_at or '')[:16].replace('T',' ') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

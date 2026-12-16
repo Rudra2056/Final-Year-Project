@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pri, cve_link %}
+{% block title %}Time-gap analysis{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="titles">
+    <h1>Exploitation time-gap analysis</h1>
+    <div class="sub">How long CVEs take to travel between stages, across {{ '{:,}'.format(data.total) }} analysed CVEs</div>
+  </div>
+</div>
+
+{% if not data.total %}
+<div class="banner">No analysed CVEs yet. Run <span class="mono">python risk.py</span> first.</div>
+{% else %}
+
+<div class="tiles">
+  <div class="tile"><div class="k">Analysed CVEs</div><div class="v num">{{ '{:,}'.format(data.total) }}</div><div class="foot">in cve_analysis</div></div>
+  <div class="tile"><div class="k">Median pub → exploit</div><div class="v num">{{ data.stats.pub_to_exploit.median if data.stats.pub_to_exploit.count else '—' }}</div><div class="foot">days ({{ data.stats.pub_to_exploit.count }} with evidence)</div></div>
+  <div class="tile"><div class="k">Median pub → KEV</div><div class="v num">{{ data.stats.pub_to_kev.median if data.stats.pub_to_kev.count else '—' }}</div><div class="foot">days ({{ data.stats.pub_to_kev.count }} in KEV)</div></div>
+  <div class="tile"><div class="k">Exploited before publication</div><div class="v num">{{ data.exploited_before_publication }}</div><div class="foot">negative pub → exploit gap</div></div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="card-head"><h2>Gap statistics</h2><span class="meta">days; Unknown dates excluded, never counted as 0</span></div>
+  <table>
+    <thead><tr><th>Interval</th><th>With data</th><th>Median</th><th>Mean</th><th>Min</th><th>Max</th></tr></thead>
+    <tbody>
+      {% for key in ['pub_to_exploit', 'pub_to_kev', 'exploit_to_kev'] %}
+      {% set s = data.stats[key] %}
+      <tr>
+        <td>{{ s.label }}</td>
+        {% if s.count %}
+        <td class="num">{{ '{:,}'.format(s.count) }}</td>
+        <td class="num">{{ s.median }}</td><td class="num">{{ s.mean }}</td>
+        <td class="num">{{ s.min }}</td><td class="num">{{ s.max }}</td>
+        {% else %}
+        <td class="dim" colspan="5">no data</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Fastest-exploited CVEs</h2><span class="meta">smallest publication → exploit gap first</span></div>
+  <table>
+    <thead><tr><th>CVE</th><th>Pub → exploit</th><th>Pub → KEV</th><th>Exploit → KEV</th><th>Risk</th></tr></thead>
+    <tbody>
+      {% for e in data.examples %}
+      <tr>
+        <td>{{ cve_link(e.cve_id) }}{% if e.exploit_before_publication %} <span class="conf" title="exploit evidence predates publication">pre-pub</span>{% endif %}</td>
+        <td class="num">{{ e.pub_to_exploit if e.pub_to_exploit is not none else 'Unknown' }}</td>
+        <td class="num">{{ e.pub_to_kev if e.pub_to_kev is not none else 'Unknown' }}</td>
+        <td class="num">{{ e.exploit_to_kev if e.exploit_to_kev is not none else 'Unknown' }}</td>
+        <td>{{ pri(e.risk_band) }} <span class="dim num">{{ e.risk_score }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="note">The KEV date is when CISA <em>added</em> the CVE, not the true first-exploitation date. S3 (ransomware) is a flag with no CISA date, so no ransomware date is shown.</div>
+</div>
+{% endif %}
+{% endblock %}
