@@ -54,9 +54,11 @@ RISK_BANDS = [(75, "CRITICAL"), (50, "HIGH"), (25, "MEDIUM"), (0, "LOW")]
 MSF_RELIABLE_RANK = 500      # Metasploit "great" (600 = excellent)
 
 # ---- Scanning scope ----
-# ONLY these networks may be scanned (my Metasploitable 2 host-only lab).
-# Empty list = every scan is refused. Private ranges only, e.g. ["192.168.56.0/24"].
-LAB_NETWORKS = []
+# ONLY these networks may be scanned. Empty list = every scan is refused.
+# Private ranges only. Metasploitable 2 sits on the VMware NAT network (VMnet8),
+# so the scope is that ONE host (/32): the gateway, DHCP server and Windows host
+# adapter on the same network can never be scanned.
+LAB_NETWORKS = ["192.168.159.138/32"]
 
 NMAP_TIMEOUT_SECONDS = 900
 WHATWEB_TIMEOUT_SECONDS = 120
