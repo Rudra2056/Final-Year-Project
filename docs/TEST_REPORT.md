@@ -1,108 +1,280 @@
-# VulnChronix – Unit Test Report
+# VulnChronix — Software Testing Report
 
-- Date: 2026-12-15 21:38
-- Command: `python -m unittest -v` (project root)
-- Python: 3.14.10
-- Result: **92 tests, 92 passed, 0 failed, 0 errors**
+- **Author:** Rudra Bahadur Sunuwar
+- **Date:** 2026-12-16
+- **Command:** `python -m unittest -v` (from the project root)
+- **Python:** 3.14.10
+- **Result:** **115 tests, 115 passed, 0 failed, 0 errors (~0.34s)**
 
-## Full output
+## 1. Introduction
 
-```
-test_data_dir_exists (tests.test_config.TestConfig.test_data_dir_exists) ... ok
-test_db_path_is_inside_data_dir (tests.test_config.TestConfig.test_db_path_is_inside_data_dir) ... ok
-test_delay_with_and_without_key (tests.test_config.TestConfig.test_delay_with_and_without_key) ... ok
-test_max_window_days_is_120 (tests.test_config.TestConfig.test_max_window_days_is_120) ... ok
-test_cves_table_exists (tests.test_db.TestDb.test_cves_table_exists) ... ok
-test_init_db_twice_does_not_crash (tests.test_db.TestDb.test_init_db_twice_does_not_crash) ... ok
-test_rows_readable_by_column_name (tests.test_db.TestDb.test_rows_readable_by_column_name) ... ok
-test_broken_line_skipped (tests.test_epss_client.TestParse.test_broken_line_skipped) ... ok
-test_metadata (tests.test_epss_client.TestParse.test_metadata) ... ok
-test_rows (tests.test_epss_client.TestParse.test_rows) ... ok
-test_wrong_columns_rejected (tests.test_epss_client.TestParse.test_wrong_columns_rejected) ... ok
-test_empty_file_does_not_wipe_table (tests.test_epss_client.TestSync.test_empty_file_does_not_wipe_table) ... ok
-test_gives_up_after_max_retries (tests.test_epss_client.TestSync.test_gives_up_after_max_retries) ... ok
-test_not_gzip_raises (tests.test_epss_client.TestSync.test_not_gzip_raises) ... ok
-test_retries_then_succeeds (tests.test_epss_client.TestSync.test_retries_then_succeeds) ... ok
-test_saves_scores (tests.test_epss_client.TestSync.test_saves_scores) ... ok
-test_exploitdb_rows (tests.test_exploit_client.TestParsers.test_exploitdb_rows) ... ok
-test_find_cves (tests.test_exploit_client.TestParsers.test_find_cves) ... ok
-test_metasploit_rows (tests.test_exploit_client.TestParsers.test_metasploit_rows) ... ok
-test_missing_file_raises (tests.test_exploit_client.TestParsers.test_missing_file_raises) ... ok
-test_missing_source_keeps_old_rows (tests.test_exploit_client.TestSync.test_missing_source_keeps_old_rows) ... ok
-test_resync_does_not_duplicate (tests.test_exploit_client.TestSync.test_resync_does_not_duplicate) ... ok
-test_sync_both_sources (tests.test_exploit_client.TestSync.test_sync_both_sources) ... ok
-test_fields (tests.test_kev_client.TestParseEntry.test_fields) ... ok
-test_missing_cwes (tests.test_kev_client.TestParseEntry.test_missing_cwes) ... ok
-test_unknown_ransomware_is_zero (tests.test_kev_client.TestParseEntry.test_unknown_ransomware_is_zero) ... ok
-test_duplicate_in_feed_is_ignored (tests.test_kev_client.TestSync.test_duplicate_in_feed_is_ignored) ... ok
-test_empty_feed_does_not_wipe_table (tests.test_kev_client.TestSync.test_empty_feed_does_not_wipe_table) ... ok
-test_gives_up_after_max_retries (tests.test_kev_client.TestSync.test_gives_up_after_max_retries) ... ok
-test_retries_network_error (tests.test_kev_client.TestSync.test_retries_network_error) ... ok
-test_saves_entries (tests.test_kev_client.TestSync.test_saves_entries) ... ok
-test_second_sync_replaces_old_list (tests.test_kev_client.TestSync.test_second_sync_replaces_old_list) ... ok
-test_short_range_is_one_window (tests.test_nvd_client.TestBuildWindows.test_short_range_is_one_window) ... ok
-test_splits_long_range_into_chunks (tests.test_nvd_client.TestBuildWindows.test_splits_long_range_into_chunks) ... ok
-test_bad_request_fails_immediately (tests.test_nvd_client.TestFetch.test_bad_request_fails_immediately) ... ok
-test_follows_pages (tests.test_nvd_client.TestFetch.test_follows_pages) ... ok
-test_gives_up_after_max_retries (tests.test_nvd_client.TestFetch.test_gives_up_after_max_retries) ... ok
-test_retries_then_succeeds (tests.test_nvd_client.TestFetch.test_retries_then_succeeds) ... ok
-test_missing_kev_ids (tests.test_nvd_client.TestFetchByIds.test_missing_kev_ids) ... ok
-test_one_request_per_id_with_cveid_param (tests.test_nvd_client.TestFetchByIds.test_one_request_per_id_with_cveid_param) ... ok
-test_sync_ids_saves (tests.test_nvd_client.TestFetchByIds.test_sync_ids_saves) ... ok
-test_unknown_and_failing_ids_are_skipped_and_reported (tests.test_nvd_client.TestFetchByIds.test_unknown_and_failing_ids_are_skipped_and_reported) ... ok
-test_valid_cve_ids (tests.test_nvd_client.TestFetchByIds.test_valid_cve_ids) ... ok
-test_no_metrics_gives_none (tests.test_nvd_client.TestParseCve.test_no_metrics_gives_none) ... ok
-test_v2_severity_read_from_outside_cvss_data (tests.test_nvd_client.TestParseCve.test_v2_severity_read_from_outside_cvss_data) ... ok
-test_v31_fields (tests.test_nvd_client.TestParseCve.test_v31_fields) ... ok
-test_sync_saves_and_updates_without_duplicates (tests.test_nvd_client.TestSave.test_sync_saves_and_updates_without_duplicates) ... ok
-test_bad_xml_raises (tests.test_recon.TestParsers.test_bad_xml_raises) ... ok
-test_http_urls (tests.test_recon.TestParsers.test_http_urls) ... ok
-test_nmap_command_has_no_shell (tests.test_recon.TestParsers.test_nmap_command_has_no_shell) ... ok
-test_nmap_open_ports_only (tests.test_recon.TestParsers.test_nmap_open_ports_only) ... ok
-test_whatweb_json (tests.test_recon.TestParsers.test_whatweb_json) ... ok
-test_whatweb_one_object_per_line (tests.test_recon.TestParsers.test_whatweb_one_object_per_line) ... ok
-test_full_scan_stored (tests.test_recon.TestRunRecon.test_full_scan_stored) ... ok
-test_nmap_failure_marks_scan_failed (tests.test_recon.TestRunRecon.test_nmap_failure_marks_scan_failed) ... ok
-test_no_lab_configured_never_runs_a_tool (tests.test_recon.TestRunRecon.test_no_lab_configured_never_runs_a_tool) ... ok
-test_out_of_scope_never_runs_a_tool (tests.test_recon.TestRunRecon.test_out_of_scope_never_runs_a_tool) ... ok
-test_whatweb_skipped_option (tests.test_recon.TestRunRecon.test_whatweb_skipped_option) ... ok
-test_rebuild_writes_one_row_per_cve (tests.test_risk.TestRebuild.test_rebuild_writes_one_row_per_cve) ... ok
-test_bands (tests.test_risk.TestRiskScore.test_bands) ... ok
-test_every_component_has_a_reason (tests.test_risk.TestRiskScore.test_every_component_has_a_reason) ... ok
-test_high_cvss_alone_is_medium (tests.test_risk.TestRiskScore.test_high_cvss_alone_is_medium) ... ok
-test_kev_and_high_epss_beats_higher_cvss (tests.test_risk.TestRiskScore.test_kev_and_high_epss_beats_higher_cvss) ... ok
-test_nothing_known_is_zero_low (tests.test_risk.TestRiskScore.test_nothing_known_is_zero_low) ... ok
-test_unreliable_exploit_gets_no_reliability_points (tests.test_risk.TestRiskScore.test_unreliable_exploit_gets_no_reliability_points) ... ok
-test_worst_case_is_100_critical (tests.test_risk.TestRiskScore.test_worst_case_is_100_critical) ... ok
-test_all_stages (tests.test_risk.TestTimeline.test_all_stages) ... ok
-test_exploit_before_publication (tests.test_risk.TestTimeline.test_exploit_before_publication) ... ok
-test_exploitdb_date_preferred_over_metasploit (tests.test_risk.TestTimeline.test_exploitdb_date_preferred_over_metasploit) ... ok
-test_kev_without_public_exploit_is_s2 (tests.test_risk.TestTimeline.test_kev_without_public_exploit_is_s2) ... ok
-test_metasploit_date_is_fallback (tests.test_risk.TestTimeline.test_metasploit_date_is_fallback) ... ok
-test_only_published_is_s0 (tests.test_risk.TestTimeline.test_only_published_is_s0) ... ok
-test_check_host_rejects_network (tests.test_scope.TestScope.test_check_host_rejects_network) ... ok
-test_empty_lab_refuses_everything (tests.test_scope.TestScope.test_empty_lab_refuses_everything) ... ok
-test_host_inside_lab_allowed (tests.test_scope.TestScope.test_host_inside_lab_allowed) ... ok
-test_hostnames_refused (tests.test_scope.TestScope.test_hostnames_refused) ... ok
-test_lab_subnet_allowed (tests.test_scope.TestScope.test_lab_subnet_allowed) ... ok
-test_network_bigger_than_lab_refused (tests.test_scope.TestScope.test_network_bigger_than_lab_refused) ... ok
-test_outside_refused (tests.test_scope.TestScope.test_outside_refused) ... ok
-test_public_lab_network_rejected (tests.test_scope.TestScope.test_public_lab_network_rejected) ... ok
-test_bare_apache_like_metasploitable (tests.test_vapt.TestHeaders.test_bare_apache_like_metasploitable) ... ok
-test_header_names_are_case_insensitive (tests.test_vapt.TestHeaders.test_header_names_are_case_insensitive) ... ok
-test_well_configured_site (tests.test_vapt.TestHeaders.test_well_configured_site) ... ok
-test_host_and_port (tests.test_vapt.TestParsing.test_host_and_port) ... ok
-test_nuclei_command_is_safe (tests.test_vapt.TestParsing.test_nuclei_command_is_safe) ... ok
-test_nuclei_jsonl (tests.test_vapt.TestParsing.test_nuclei_jsonl) ... ok
-test_headers_only_keeps_nuclei_findings (tests.test_vapt.TestRunVapt.test_headers_only_keeps_nuclei_findings) ... ok
-test_nuclei_failure_raises (tests.test_vapt.TestRunVapt.test_nuclei_failure_raises) ... ok
-test_rerun_replaces_findings (tests.test_vapt.TestRunVapt.test_rerun_replaces_findings) ... ok
-test_scan_out_of_scope_refused_without_running_tools (tests.test_vapt.TestRunVapt.test_scan_out_of_scope_refused_without_running_tools) ... ok
-test_stores_findings_and_drops_out_of_lab_hosts (tests.test_vapt.TestRunVapt.test_stores_findings_and_drops_out_of_lab_hosts) ... ok
-test_unknown_scan (tests.test_vapt.TestRunVapt.test_unknown_scan) ... ok
+VulnChronix collects CVE intelligence from NVD, CISA KEV, EPSS and public exploit
+sources, builds an S0–S3 exploitation timeline with an explainable 0–100 risk score,
+runs reconnaissance and a small VAPT layer against an isolated lab, and correlates
+findings back to CVEs. Because the tool runs active security tools, testing focuses
+not only on correctness but on the safety controls that keep scanning confined to
+the authorised lab.
 
-----------------------------------------------------------------------
-Ran 92 tests in 0.134s
+Testing is organised at two levels: an automated unit and integration suite
+(Sections 4–6) and live end-to-end testing against the lab target (Section 7).
 
-OK
-```
+## 2. Test approach
+
+- **Framework:** Python's built-in `unittest`, run with `python -m unittest -v` after every change.
+- **Isolation:** tests use a temporary SQLite database, so a run never touches the working data.
+- **External services mocked:** NVD, KEV, EPSS, Exploit-DB and Metasploit responses are supplied
+  as fixtures, so the suite is deterministic, offline and fast.
+- **Negative and failure testing:** malformed input, empty downloads, network errors and retry
+  limits are tested, not only the happy path.
+- **Security controls tested directly:** the scope guard, the server bind guard, command
+  construction (no shell) and HTML output escaping each have dedicated tests.
+- **Live testing:** the full pipeline is run against Metasploitable 2 on an isolated host-only network.
+
+## 3. Test environment
+
+| Item | Value |
+|---|---|
+| Operating system | Kali Linux |
+| Language / runtime | Python 3.14.10 (project virtual environment) |
+| Test framework | `unittest` (standard library) |
+| Database | SQLite (temporary database per test run) |
+| Lab target | Metasploitable 2 at 192.168.56.101, host-only network (VMnet2) |
+| Scope lock | `LAB_NETWORKS = ["192.168.56.101/32"]` |
+
+## 4. Summary of results
+
+| Metric | Result |
+|---|---|
+| Test modules | 12 |
+| Test methods | 115 |
+| Passed | 115 |
+| Failed / errors | 0 |
+| Run time | ~0.34 seconds |
+| Command | `python -m unittest -v` |
+
+## 5. Coverage by module
+
+| Module | Area tested | Tests |
+|---|---|---:|
+| `test_scope.py` | Scope guard (security control) | 8 |
+| `test_recon.py` | Reconnaissance (Nmap, WhatWeb) | 11 |
+| `test_vapt.py` | VAPT (Nuclei, security headers) | 12 |
+| `test_correlate.py` | Finding-to-CVE correlation | 9 |
+| `test_risk.py` | S0–S3 timeline & risk score | 14 |
+| `test_nvd_client.py` | NVD collector | 15 |
+| `test_kev_client.py` | CISA KEV collector | 9 |
+| `test_epss_client.py` | EPSS collector | 9 |
+| `test_exploit_client.py` | Exploit evidence (Exploit-DB, Metasploit) | 7 |
+| `test_app.py` | Flask dashboard & bind guard | 14 |
+| `test_db.py` | Database layer | 3 |
+| `test_config.py` | Configuration | 4 |
+| **Total** | | **115** |
+
+## 6. Detailed test cases
+
+Each test method and what it verifies. Test names are verbatim so each row traces to the source.
+
+### test_scope.py — Scope guard (security control) — 8 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_empty_lab_refuses_everything` | With no lab configured, every target is refused. |
+| `test_host_inside_lab_allowed` | A host inside the configured lab is allowed. |
+| `test_lab_subnet_allowed` | The lab subnet itself is allowed. |
+| `test_outside_refused` | Any target outside the lab is refused. |
+| `test_network_bigger_than_lab_refused` | A network broader than the lab is refused. |
+| `test_hostnames_refused` | Hostnames (non-IP targets) are refused. |
+| `test_public_lab_network_rejected` | A public range mistakenly set as the lab is rejected. |
+| `test_check_host_rejects_network` | A network passed where a single host is expected is rejected. |
+
+### test_recon.py — Reconnaissance (Nmap, WhatWeb) — 11 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_nmap_open_ports_only` | Only open ports are kept from Nmap output. |
+| `test_bad_xml_raises` | Malformed Nmap XML raises rather than silently passing. |
+| `test_http_urls` | HTTP(S) URLs are derived from discovered services. |
+| `test_whatweb_json` | WhatWeb JSON output is parsed. |
+| `test_whatweb_one_object_per_line` | WhatWeb line-delimited JSON is parsed. |
+| `test_nmap_command_has_no_shell` | Nmap is invoked without a shell (command-injection safe). |
+| `test_full_scan_stored` | A full recon run is persisted to the database. |
+| `test_out_of_scope_never_runs_a_tool` | An out-of-scope target never launches a tool. |
+| `test_no_lab_configured_never_runs_a_tool` | With no lab set, no tool is run. |
+| `test_nmap_failure_marks_scan_failed` | An Nmap failure marks the scan as failed. |
+| `test_whatweb_skipped_option` | WhatWeb can be skipped via an option. |
+
+### test_vapt.py — VAPT (Nuclei, security headers) — 12 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_host_and_port` | A `host:port` string is parsed correctly. |
+| `test_nuclei_jsonl` | Nuclei JSONL results are parsed. |
+| `test_nuclei_command_is_safe` | Nuclei is invoked safely (no shell injection). |
+| `test_bare_apache_like_metasploitable` | Missing headers are detected on a bare Apache host. |
+| `test_well_configured_site` | A well-configured site produces no header findings. |
+| `test_header_names_are_case_insensitive` | Header checks are case-insensitive. |
+| `test_stores_findings_and_drops_out_of_lab_hosts` | Findings are stored; out-of-lab hosts are dropped. |
+| `test_rerun_replaces_findings` | Re-running replaces prior findings (no duplicates). |
+| `test_headers_only_keeps_nuclei_findings` | Header-only mode retains existing Nuclei findings correctly. |
+| `test_scan_out_of_scope_refused_without_running_tools` | An out-of-scope scan is refused before any tool runs. |
+| `test_unknown_scan` | An unknown scan id is handled gracefully. |
+| `test_nuclei_failure_raises` | A Nuclei failure raises rather than passing silently. |
+
+### test_correlate.py — Finding-to-CVE correlation — 9 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_nmap_cpe` | A CPE is parsed from an Nmap service banner. |
+| `test_cpe23` | CPE 2.3 formatted strings are parsed. |
+| `test_without_version_ignored` | Banners without a version are not correlated (avoids false matches). |
+| `test_confidence_levels` | Confirmed / likely / possible confidence is assigned correctly. |
+| `test_nuclei_only_cve_fetched_and_scored` | A CVE named only by Nuclei is fetched and scored. |
+| `test_ranking_confirmed_first_then_risk` | Results are ranked confirmed-first, then by risk score. |
+| `test_rerun_replaces` | Re-running correlation replaces prior rows. |
+| `test_unfinished_scan_refused` | Correlating an unfinished scan is refused. |
+| `test_unknown_scan` | An unknown scan id is handled. |
+
+### test_risk.py — S0–S3 timeline & risk score — 14 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_only_published_is_s0` | A CVE that is only published maps to stage S0. |
+| `test_all_stages` | Stages S0–S3 are assigned correctly across evidence. |
+| `test_kev_without_public_exploit_is_s2` | A CVE in KEV without a public exploit maps to S2. |
+| `test_metasploit_date_is_fallback` | The Metasploit date is used as a fallback timeline date. |
+| `test_exploitdb_date_preferred_over_metasploit` | The Exploit-DB date is preferred over the Metasploit date. |
+| `test_exploit_before_publication` | An exploit dated before publication is handled. |
+| `test_nothing_known_is_zero_low` | With no evidence, the score is 0 and the band is LOW. |
+| `test_worst_case_is_100_critical` | The worst case scores 100 and bands as CRITICAL. |
+| `test_every_component_has_a_reason` | Every score component carries a human-readable reason. |
+| `test_high_cvss_alone_is_medium` | A high CVSS on its own lands in the MEDIUM band. |
+| `test_kev_and_high_epss_beats_higher_cvss` | KEV plus high EPSS outranks a higher raw CVSS. |
+| `test_unreliable_exploit_gets_no_reliability_points` | An unreliable exploit earns no reliability bonus. |
+| `test_bands` | Score-to-band thresholds are correct. |
+| `test_rebuild_writes_one_row_per_cve` | A rebuild writes exactly one analysis row per CVE. |
+
+### test_nvd_client.py — NVD collector — 15 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_splits_long_range_into_chunks` | A long date range is split into ≤120-day windows. |
+| `test_short_range_is_one_window` | A short range is a single window. |
+| `test_v31_fields` | CVSS v3.1 fields are parsed. |
+| `test_v2_severity_read_from_outside_cvss_data` | v2 severity is read from the correct location. |
+| `test_no_metrics_gives_none` | A CVE with no CVSS metrics yields `None`. |
+| `test_follows_pages` | API pagination is followed. |
+| `test_retries_then_succeeds` | A transient failure is retried then succeeds. |
+| `test_gives_up_after_max_retries` | The client gives up after the maximum retries. |
+| `test_bad_request_fails_immediately` | A 4xx response fails fast without pointless retries. |
+| `test_sync_saves_and_updates_without_duplicates` | Sync inserts and updates without creating duplicates. |
+| `test_valid_cve_ids` | The valid CVE id format is accepted. |
+| `test_one_request_per_id_with_cveid_param` | Fetch-by-id issues one request per id. |
+| `test_unknown_and_failing_ids_are_skipped_and_reported` | Unknown / failing ids are skipped and reported. |
+| `test_missing_kev_ids` | KEV CVEs missing from the local store are found. |
+| `test_sync_ids_saves` | Fetch-by-id results are saved. |
+
+### test_kev_client.py — CISA KEV collector — 9 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_fields` | KEV entry fields are parsed. |
+| `test_unknown_ransomware_is_zero` | An unknown ransomware-use flag is treated as zero. |
+| `test_missing_cwes` | Entries without CWEs are handled. |
+| `test_saves_entries` | Entries are persisted. |
+| `test_second_sync_replaces_old_list` | A second sync replaces the old KEV list. |
+| `test_empty_feed_does_not_wipe_table` | An empty feed does not wipe stored data. |
+| `test_duplicate_in_feed_is_ignored` | Duplicate entries in the feed are ignored. |
+| `test_retries_network_error` | A network error is retried. |
+| `test_gives_up_after_max_retries` | The client gives up after the maximum retries. |
+
+### test_epss_client.py — EPSS collector — 9 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_metadata` | The EPSS metadata line is parsed. |
+| `test_rows` | EPSS score rows are parsed. |
+| `test_broken_line_skipped` | A malformed CSV line is skipped. |
+| `test_wrong_columns_rejected` | An unexpected column layout is rejected. |
+| `test_saves_scores` | Scores are persisted. |
+| `test_empty_file_does_not_wipe_table` | An empty download does not erase existing data. |
+| `test_not_gzip_raises` | A non-gzip payload raises. |
+| `test_retries_then_succeeds` | A transient failure is retried then succeeds. |
+| `test_gives_up_after_max_retries` | The client gives up after the maximum retries. |
+
+### test_exploit_client.py — Exploit evidence (Exploit-DB, Metasploit) — 7 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_find_cves` | CVE ids are extracted from exploit records. |
+| `test_exploitdb_rows` | Exploit-DB rows are parsed. |
+| `test_metasploit_rows` | Metasploit module rows are parsed. |
+| `test_missing_file_raises` | A missing source file raises. |
+| `test_sync_both_sources` | Both Exploit-DB and Metasploit are synced. |
+| `test_resync_does_not_duplicate` | A re-sync does not duplicate rows. |
+| `test_missing_source_keeps_old_rows` | A missing source keeps previously stored rows. |
+
+### test_app.py — Flask dashboard & bind guard — 14 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_dashboard` | The Overview page loads and shows headline statistics. |
+| `test_cve_list_and_filters` | The Intelligence list renders and its filter chips work. |
+| `test_bad_query_values_do_not_crash` | Malformed query-string values are handled without error. |
+| `test_cve_detail_shows_timeline_and_reasons` | The CVE detail page shows stage evidence and the score breakdown. |
+| `test_cve_detail_lowercase_id` | A lower-case CVE id still resolves. |
+| `test_html_is_escaped` | User-visible values are HTML-escaped (cross-site-scripting safe). |
+| `test_unknown_or_invalid_cve_is_404` | An unknown or invalid CVE id returns HTTP 404. |
+| `test_scans` | Scan routes redirect and serve the report, recon and VAPT views correctly. |
+| `test_no_scan_launching_endpoint` | The dashboard exposes no endpoint that can launch a scan (read-only). |
+| `test_loopback_always_allowed` | Binding the server to loopback is always permitted. |
+| `test_lab_address_allowed` | Binding to the lab host-only address is permitted. |
+| `test_all_interfaces_refused` | Binding to all interfaces (0.0.0.0) is refused. |
+| `test_outside_lab_refused` | Binding to an address outside the lab is refused. |
+| `test_no_lab_configured_refuses_non_loopback` | With no lab set, only loopback binding is allowed. |
+
+### test_db.py — Database layer — 3 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_cves_table_exists` | The schema creates the `cves` table. |
+| `test_init_db_twice_does_not_crash` | `init_db` is idempotent (safe to run twice). |
+| `test_rows_readable_by_column_name` | Rows are accessible by column name (`sqlite3.Row`). |
+
+### test_config.py — Configuration — 4 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_db_path_is_inside_data_dir` | The database path resolves inside the data directory. |
+| `test_data_dir_exists` | The data directory exists / is created. |
+| `test_delay_with_and_without_key` | The API delay differs with and without an NVD API key. |
+| `test_max_window_days_is_120` | The NVD query window is capped at 120 days. |
+
+## 7. Live end-to-end testing (lab)
+
+Beyond the automated suite, the complete pipeline (recon → VAPT → correlation) was run
+against the authorised lab target, Metasploitable 2, over the isolated host-only network.
+
+| Measure | Scan 2 | Scan 3 |
+|---|---|---|
+| Open services (Nmap) | 23 | 23 |
+| Web fingerprints (WhatWeb) | — | 15 |
+| VAPT findings | 38 | 38 |
+| Correlated CVEs | 580 | 602 |
+| Confirmed (Nuclei-verified) | 3 | 2 |
+
+Scan 3 confirmed **CVE-2012-1823** (PHP-CGI remote code execution, port 80) and
+**CVE-2004-2687** (distcc remote code execution, port 3632).
+
+Scan 3 reported two confirmed CVEs against scan 2's three. The difference is the vsftpd
+backdoor, **CVE-2011-2523**, on port 6200: that backdoor port is stateful and only opens
+once the FTP banner is tripped, so it was not listening at scan time. This is expected
+behaviour and illustrates an important property of the tool — a "confirmed" result is
+evidence captured at the moment of the scan, not a permanent property of the target.
+
+## 8. Conclusion
+
+All 115 automated tests pass, covering data collection, risk scoring, the exploitation
+timeline, reconnaissance, VAPT, correlation and the Flask dashboard, together with the
+safety controls that confine scanning to the authorised lab. The pipeline has also been
+verified live against Metasploitable 2. On the evidence of both the automated suite and
+the live runs, VulnChronix behaves correctly and safely for its intended use.
