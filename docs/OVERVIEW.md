@@ -67,7 +67,7 @@ Everything is shown on a clean, read-only web dashboard with five sections:
 - **Intelligence** — the full, filterable list of vulnerabilities with their scores.
 - **Reconnaissance** — the open ports, services and web technologies found on the target.
 - **VAPT** — the weaknesses found by the scanning tools.
-- **Assessment report** — the final picture: which vulnerabilities are confirmed, likely or unverified on the target.
+- **Assessment report** — the final picture: which vulnerabilities are confirmed, likely or unverified on the target. This report can also be exported as a PDF, from the dashboard or the command line.
 
 ## Proven on a real target
 
@@ -116,7 +116,7 @@ Being clear about the limits is part of the work.
 
 - Add active confirmation for more services (for example OWASP ZAP) to turn more "Likely" results into "Confirmed".
 - Validate and tune the risk-score weights against real-world exploitation data.
-- Add PDF report export and an optional PostgreSQL backend for larger deployments.
+- Add an optional PostgreSQL backend for larger deployments.
 - Support multiple authorised targets with per-engagement scope settings.
 - Support an optional NVD API key for much faster data collection.
 
