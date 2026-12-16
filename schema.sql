@@ -38,6 +38,20 @@ CREATE TABLE IF NOT EXISTS epss (
     model_version  TEXT                -- EPSS model that produced them
 );
 
+-- Historical EPSS (Feature 2): keeps past daily scores instead of overwriting.
+-- One row per (cve_id, score_date); duplicates are ignored on insert.
+CREATE TABLE IF NOT EXISTS epss_history (
+    id             INTEGER PRIMARY KEY,
+    cve_id         TEXT NOT NULL,
+    score_date     TEXT NOT NULL,      -- YYYY-MM-DD the EPSS model produced the score
+    epss           REAL NOT NULL,      -- probability 0-1
+    percentile     REAL,
+    model_version  TEXT,
+    recorded_at    TEXT NOT NULL,      -- when VulnChronix stored this row
+    UNIQUE (cve_id, score_date)
+);
+CREATE INDEX IF NOT EXISTS idx_epss_history_cve ON epss_history (cve_id, score_date);
+
 -- Public exploit evidence: one row per (source, exploit, CVE).
 -- One exploit can cover several CVEs, and one CVE can have many exploits.
 CREATE TABLE IF NOT EXISTS exploits (
@@ -74,6 +88,43 @@ CREATE TABLE IF NOT EXISTS cve_analysis (
     analysed_at       TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_analysis_score ON cve_analysis (risk_score DESC);
+
+-- Asset inventory (Feature 4): one row per known asset (by IP).
+-- criticality and exposure are 0-100; defaults are used (and flagged) when an
+-- asset is auto-discovered from a scan and not yet reviewed by an analyst.
+CREATE TABLE IF NOT EXISTS assets (
+    id           INTEGER PRIMARY KEY,
+    ip           TEXT NOT NULL UNIQUE,
+    hostname     TEXT,
+    os           TEXT,
+    criticality  INTEGER NOT NULL DEFAULT 50,   -- 0-100, importance of the asset
+    exposure     INTEGER NOT NULL DEFAULT 50,   -- 0-100, how reachable it is
+    reviewed     INTEGER NOT NULL DEFAULT 0,    -- 1 = an analyst set the values
+    notes        TEXT,
+    created_at   TEXT NOT NULL,
+    updated_at   TEXT NOT NULL
+);
+
+-- Contextual (asset-aware) risk scores (Feature 4): persisted rebuild, one row
+-- per (scan, host, port, CVE). The global CVE risk in cve_analysis is unchanged.
+CREATE TABLE IF NOT EXISTS asset_risk (
+    id                INTEGER PRIMARY KEY,
+    scan_id           INTEGER NOT NULL REFERENCES scans (id) ON DELETE CASCADE,
+    host              TEXT NOT NULL,
+    port              INTEGER,
+    cve_id            TEXT NOT NULL,
+    confidence        TEXT NOT NULL,       -- confirmed / likely / possible
+    global_risk       REAL,               -- the unchanged CVE risk (0-100)
+    exposure          INTEGER NOT NULL,
+    confidence_score  INTEGER NOT NULL,
+    criticality       INTEGER NOT NULL,
+    contextual_score  REAL NOT NULL,       -- 0-100
+    asset_known       INTEGER NOT NULL,    -- 0 = defaults used (no inventory record)
+    explanation       TEXT NOT NULL,       -- JSON: contribution per factor
+    analysed_at       TEXT NOT NULL,
+    UNIQUE (scan_id, host, port, cve_id)
+);
+CREATE INDEX IF NOT EXISTS idx_asset_risk_scan ON asset_risk (scan_id, contextual_score DESC);
 
 -- Recon: one row per scan run against a lab target.
 CREATE TABLE IF NOT EXISTS scans (
@@ -130,6 +181,34 @@ CREATE TABLE IF NOT EXISTS findings (
     found_at    TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_findings_scan ON findings (scan_id);
+
+-- Remediation records (Feature 3): an analyst-managed status per (CVE, host, port).
+-- Written only through the remediation CLI, never by a scan. A finding is never
+-- auto-resolved; resolution is an explicit, recorded action.
+CREATE TABLE IF NOT EXISTS remediation (
+    id          INTEGER PRIMARY KEY,
+    cve_id      TEXT NOT NULL,
+    host        TEXT NOT NULL,
+    port        INTEGER,
+    status      TEXT NOT NULL,          -- one of config.REMEDIATION_STATUSES
+    priority    TEXT,                   -- P1..P4, from risk + confidence
+    assignee    TEXT,
+    notes       TEXT,
+    created_at  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL,
+    UNIQUE (cve_id, host, port)
+);
+CREATE INDEX IF NOT EXISTS idx_remediation_status ON remediation (status);
+
+-- Audit trail of every remediation status change.
+CREATE TABLE IF NOT EXISTS remediation_history (
+    id              INTEGER PRIMARY KEY,
+    remediation_id  INTEGER NOT NULL REFERENCES remediation (id) ON DELETE CASCADE,
+    old_status      TEXT,
+    new_status      TEXT NOT NULL,
+    note            TEXT,
+    changed_at      TEXT NOT NULL
+);
 
 -- Correlation: which CVEs apply to which service found in a scan, and how sure we are.
 CREATE TABLE IF NOT EXISTS correlations (

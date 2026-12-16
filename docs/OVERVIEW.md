@@ -61,13 +61,21 @@ signal such as "being exploited right now" can rightly outrank a higher textbook
 
 ## The dashboard
 
-Everything is shown on a clean, read-only web dashboard with five sections:
+Everything is shown on a clean, read-only web dashboard. The core sections are:
 
 - **Overview** — headline numbers and the most urgent vulnerabilities.
 - **Intelligence** — the full, filterable list of vulnerabilities with their scores.
 - **Reconnaissance** — the open ports, services and web technologies found on the target.
 - **VAPT** — the weaknesses found by the scanning tools.
 - **Assessment report** — the final picture: which vulnerabilities are confirmed, likely or unverified on the target. This report can also be exported as a PDF, from the dashboard or the command line.
+
+An **Analytics** group adds five more views:
+
+- **Time-gap analysis** — how long vulnerabilities take to go from published, to having a public exploit, to being listed as exploited-in-the-wild.
+- **EPSS trends** — how the exploitation-probability of each vulnerability is changing over time, and which are rising fastest.
+- **Assets & risk** — an inventory of the machines, and a second, context-aware risk score that weighs how exposed and important each machine is.
+- **Remediation** — the fix-management workflow: each finding's status, priority and links to the vendor's advisory. Analysts update it from the command line; the dashboard only displays it.
+- **Ranking benchmark** — a side-by-side comparison of ranking by raw CVSS, by VulnChronix's risk score, and by the context-aware score.
 
 ## Proven on a real target
 
@@ -97,7 +105,7 @@ should not.
 
 - **Technology:** Python 3, the Flask web framework, an SQLite database, and custom styling for the dashboard.
 - **Security tools used:** Nmap and WhatWeb for reconnaissance; Nuclei and a security-header check for the VAPT layer.
-- **Tested:** 115 automated tests, all passing, plus live end-to-end runs against the lab.
+- **Tested:** 190 automated tests, all passing, plus live end-to-end runs against the lab.
 - **Shared:** the code and documentation are on GitHub.
 
 ## Limitations and future work

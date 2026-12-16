@@ -16,13 +16,19 @@ import math
 
 from flask import Flask, Response, abort, g, redirect, render_template, request, url_for
 
+import asset_risk
+import assets
+import benchmark
 import config
 import correlate
 import db
+import epss_history
 import nvd_client
+import remediation
 import report
 import risk
 import scope
+import timeline_analytics
 
 PAGE_SIZE = 50
 BANDS = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
@@ -282,6 +288,73 @@ def create_app(db_path=None):
         return Response(pdf, mimetype="application/pdf", headers={
             "Content-Disposition":
                 f"inline; filename=vulnchronix_scan_{summary['scan_id']}_report.pdf"})
+
+    # ---- Feature 1: exploitation time-gap analytics ----
+    @app.route("/analytics/timeline")
+    def timeline_analytics_view():
+        data = timeline_analytics.summary(app.config["DB_PATH"])
+        return render_template("timeline_analytics.html", data=data)
+
+    # ---- Feature 2: historical EPSS trends ----
+    @app.route("/analytics/epss")
+    def epss_trends_view():
+        db_path = app.config["DB_PATH"]
+        conn = get_db()
+        points = conn.execute("SELECT COUNT(*) FROM epss_history").fetchone()[0]
+        dates = conn.execute(
+            "SELECT DISTINCT score_date FROM epss_history ORDER BY score_date DESC LIMIT 2").fetchall()
+        rising = epss_history.rising(db_path, window=30) if points else []
+        cve = (request.args.get("cve") or "").strip().upper()
+        trend = epss_history.trend(cve, db_path) if cve else None
+        return render_template("epss_trends.html", points=points, days=len(dates),
+                               rising=rising, cve=cve, trend=trend)
+
+    # ---- Feature 4: asset inventory and contextual risk (read-only) ----
+    @app.route("/assets")
+    def assets_view():
+        inv = assets.list_assets(app.config["DB_PATH"])
+        return render_template("assets.html", assets=inv)
+
+    @app.route("/assets/<ip>")
+    def asset_detail(ip):
+        db_path = app.config["DB_PATH"]
+        asset = assets.get(ip, db_path)
+        if not asset:
+            abort(404)
+        services = assets.services_for(ip, db_path)
+        conn = get_db()
+        scan = conn.execute(
+            "SELECT scan_id FROM services WHERE host = ? ORDER BY scan_id DESC LIMIT 1",
+            (ip,)).fetchone()
+        risks = []
+        if scan:
+            risks = [r for r in asset_risk.for_scan(scan["scan_id"], db_path) if r["host"] == ip]
+        return render_template("asset_detail.html", asset=asset, services=services,
+                               risks=risks, weights=config.CONTEXTUAL_RISK_WEIGHTS)
+
+    # ---- Feature 3: remediation (read-only display; writes via the CLI) ----
+    @app.route("/remediation")
+    def remediation_view():
+        db_path = app.config["DB_PATH"]
+        status = request.args.get("status") or None
+        if status not in (None, *config.REMEDIATION_STATUSES):
+            status = None
+        items = remediation.list_items(status, db_path)
+        return render_template("remediation.html", items=items,
+                               summary=remediation.summary(db_path), active=status,
+                               statuses=config.REMEDIATION_STATUSES)
+
+    # ---- Academic benchmark: CVSS vs VulnChronix vs asset-aware ----
+    @app.route("/benchmark")
+    @app.route("/scan/<int:scan_id>/benchmark", endpoint="benchmark_scan")
+    def benchmark_view(scan_id=None):
+        conn, scan = _scan_or_latest(scan_id)
+        if scan_id is not None and not scan:
+            abort(404)
+        if not scan:
+            return render_template("benchmark.html", result=None)
+        result = benchmark.compare(scan["id"], app.config["DB_PATH"], top_n=10)
+        return render_template("benchmark.html", result=result, scan=scan)
 
     @app.errorhandler(404)
     def not_found(_e):

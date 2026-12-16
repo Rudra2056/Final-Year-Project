@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cve_link %}
+{% block title %}Ranking benchmark{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="titles">
+    <h1>Ranking benchmark</h1>
+    <div class="sub">CVSS-only vs VulnChronix risk vs asset-aware — how much the orderings agree</div>
+  </div>
+</div>
+
+{% if not result %}
+<div class="banner">No scan to benchmark yet.</div>
+{% else %}
+
+<div class="tiles">
+  <div class="tile"><div class="k">Matches ranked</div><div class="v num">{{ result.count }}</div><div class="foot">scan #{{ result.scan_id }}</div></div>
+  <div class="tile"><div class="k">CVSS vs VulnChronix</div><div class="v num">{{ result.spearman.cvss_vs_global if result.spearman.cvss_vs_global is not none else '—' }}</div><div class="foot">Spearman rank corr.</div></div>
+  <div class="tile"><div class="k">Top-{{ result.top_n }} overlap</div><div class="v num">{{ (result.overlap.cvss_vs_global * 100)|int if result.overlap.cvss_vs_global is not none else '—' }}%</div><div class="foot">CVSS ∩ VulnChronix</div></div>
+  <div class="tile"><div class="k">Global vs contextual</div><div class="v num">{{ result.spearman.global_vs_contextual if result.spearman.global_vs_contextual is not none else '—' }}</div><div class="foot">Spearman rank corr.</div></div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="card-head"><h2>Top {{ result.top_n }} by each ranking</h2><span class="meta">rank 1 = highest</span></div>
+  <table>
+    <thead><tr><th>#</th><th>CVSS-only</th><th>VulnChronix risk</th><th>Asset-aware</th></tr></thead>
+    <tbody>
+      {% set by_cvss = result.rows|selectattr('rank_cvss')|sort(attribute='rank_cvss') %}
+      {% set by_global = result.rows|selectattr('rank_global')|sort(attribute='rank_global') %}
+      {% set by_ctx = result.rows|selectattr('rank_contextual')|sort(attribute='rank_contextual') %}
+      {% for n in range(result.top_n) %}
+      <tr>
+        <td class="dim num">{{ n+1 }}</td>
+        <td>{% if n < by_cvss|list|length %}{{ cve_link((by_cvss|list)[n].cve_id) }} <span class="dim num">{{ (by_cvss|list)[n].cvss }}</span>{% endif %}</td>
+        <td>{% if n < by_global|list|length %}{{ cve_link((by_global|list)[n].cve_id) }} <span class="dim num">{{ (by_global|list)[n].global_risk }}</span>{% endif %}</td>
+        <td>{% if n < by_ctx|list|length %}{{ cve_link((by_ctx|list)[n].cve_id) }} <span class="dim num">{{ (by_ctx|list)[n].contextual }}</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="note">
+  Agreement only — no ranking is claimed superior. A Spearman value near 1 means two orderings agree;
+  a low or negative value means they disagree. CVSS-only tends to rank old maximal-CVSS CVEs top, while
+  VulnChronix lifts those with real exploit/KEV evidence. Validate against manually verified lab findings
+  before drawing conclusions (see docs). Weights are initial heuristics in <span class="mono">config.py</span>.
+</div>
+{% endif %}
+{% endblock %}

@@ -37,6 +37,30 @@
         </a>
       </nav>
 
+      <div class="nav-label">Analytics</div>
+      <nav class="nav">
+        <a href="{{ url_for('timeline_analytics_view') }}" {% if request.endpoint == 'timeline_analytics_view' %}class="on"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="m7 14 3-3 3 3 5-5"/></svg>
+          Time-gap analysis
+        </a>
+        <a href="{{ url_for('epss_trends_view') }}" {% if request.endpoint == 'epss_trends_view' %}class="on"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>
+          EPSS trends
+        </a>
+        <a href="{{ url_for('assets_view') }}" {% if request.endpoint in ('assets_view', 'asset_detail') %}class="on"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          Assets &amp; risk
+        </a>
+        <a href="{{ url_for('remediation_view') }}" {% if request.endpoint == 'remediation_view' %}class="on"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Remediation
+        </a>
+        <a href="{{ url_for('benchmark_view') }}" {% if request.endpoint in ('benchmark_view', 'benchmark_scan') %}class="on"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+          Ranking benchmark
+        </a>
+      </nav>
+
       <div>
         <div class="nav-label">Lab scope</div>
         {% for net in lab_networks %}

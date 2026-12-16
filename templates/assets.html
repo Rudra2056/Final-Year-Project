@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Assets{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="titles">
+    <h1>Asset inventory</h1>
+    <div class="sub">Criticality and exposure feed the contextual (asset-aware) risk score</div>
+  </div>
+</div>
+
+{% if not assets %}
+<div class="banner">
+  No assets yet. Add them from a scan with <span class="mono">python assets.py discover &lt;scan_id&gt;</span>,
+  then set values with <span class="mono">python assets.py set &lt;ip&gt; --criticality high --exposure internet</span>.
+</div>
+{% else %}
+<div class="card">
+  <div class="card-head"><h2>Assets</h2><span class="meta">{{ assets|length }} known</span></div>
+  <table>
+    <thead><tr><th>IP</th><th>Hostname</th><th>OS</th><th>Criticality</th><th>Exposure</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for a in assets %}
+      <tr>
+        <td><a href="{{ url_for('asset_detail', ip=a.ip) }}" class="mono">{{ a.ip }}</a></td>
+        <td>{{ a.hostname or '—' }}</td>
+        <td class="dim">{{ a.os or '—' }}</td>
+        <td class="num">{{ a.criticality }}</td>
+        <td class="num">{{ a.exposure }}</td>
+        <td>{% if a.reviewed %}<span class="conf">reviewed</span>{% else %}<span class="pri medium">defaults</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="note">Values are set by an analyst from the CLI. Auto-discovered assets start at defaults and are flagged until reviewed.</div>
+</div>
+{% endif %}
+{% endblock %}

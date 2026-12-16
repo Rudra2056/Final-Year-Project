@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cve_link %}
+{% block title %}EPSS trends{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="titles">
+    <h1>Historical EPSS trends</h1>
+    <div class="sub">Which vulnerabilities are becoming more likely to be exploited</div>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:16px">
+  EPSS estimates the probability of exploitation <strong>activity in the next 30 days</strong>.
+  It does <strong>not</strong> confirm that any particular asset is vulnerable.
+</div>
+
+{% if not points %}
+<div class="banner">
+  No EPSS history yet. Record a daily snapshot with <span class="mono">python epss_history.py --snapshot</span>,
+  or backfill a CVE from the FIRST API with <span class="mono">python epss_history.py --api CVE-...</span>.
+  Trends need at least two days of history.
+</div>
+{% else %}
+
+<div class="tiles">
+  <div class="tile"><div class="k">History points</div><div class="v num">{{ '{:,}'.format(points) }}</div><div class="foot">stored EPSS observations</div></div>
+  <div class="tile"><div class="k">Distinct dates</div><div class="v num">{{ days }}{% if days < 2 %}+{% endif %}</div><div class="foot">{% if days < 2 %}need 2+ for trends{% else %}days of history{% endif %}</div></div>
+  <div class="tile"><div class="k">Rising (30d)</div><div class="v num">{{ rising|length }}</div><div class="foot">significant increases</div></div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="card-head"><h2>Look up a CVE trend</h2></div>
+  <form method="get" class="search" style="padding:14px 16px">
+    <input type="text" name="cve" value="{{ cve }}" placeholder="CVE-2021-44228" autocomplete="off">
+    <button class="btn" type="submit">Show trend</button>
+  </form>
+  {% if cve and not trend %}
+    <div class="note">No stored EPSS history for {{ cve }}. Backfill it with <span class="mono">python epss_history.py --api {{ cve }}</span>.</div>
+  {% elif trend %}
+    <div class="breakdown">
+      <div class="row"><div class="lab">Current EPSS</div><div class="n num">{{ '%.4f'|format(trend.current) }} <span class="dim">({{ trend.current_date }})</span></div></div>
+      {% for w, d in trend.windows.items() %}
+      <div class="row">
+        <div class="lab dim">{{ w }}-day change</div>
+        <div class="n">
+          {% if d.change is none %}<span class="dim">not enough history</span>
+          {% else %}
+            <span class="num">{{ '%+.2f'|format(d.change_pp) }} pp</span>
+            <span class="conf {{ 'critical' if d.direction=='increasing' else '' }}">{{ d.direction }}</span>
+            {% if d.significant %}<span class="pri high">significant</span>{% endif %}
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Largest 30-day increases</h2><span class="meta">probability points</span></div>
+  {% if not rising %}
+    <div class="note">No significant increases yet (or not enough history). This fills in as daily snapshots accrue.</div>
+  {% else %}
+  <table>
+    <thead><tr><th>CVE</th><th>Previous</th><th>Current</th><th>Change</th><th></th></tr></thead>
+    <tbody>
+      {% for r in rising %}
+      <tr>
+        <td>{{ cve_link(r.cve_id) }}</td>
+        <td class="num dim">{{ '%.4f'|format(r.previous) }}</td>
+        <td class="num">{{ '%.4f'|format(r.current) }}</td>
+        <td class="num">{{ '%+.2f'|format(r.change_pp) }} pp</td>
+        <td><span class="conf critical">increasing</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

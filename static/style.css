@@ -323,3 +323,6 @@ td.strong { font-weight: 500; }
   .app { grid-template-columns: 1fr; }
   .sidebar { position: static; height: auto; }
 }
+
+/* Feature views: positive contextual delta (risk raised by asset context) */
+.crit-up { color: var(--high); }

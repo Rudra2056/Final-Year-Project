@@ -14,8 +14,14 @@ VulnChronix is a CVE intelligence tool built in Python (Flask and SQLite) and ru
 | S0–S3 exploitation timeline and risk score | Done |
 | Recon (Nmap, WhatWeb) and VAPT (Nuclei, security headers) | Done, verified on Metasploitable 2 |
 | Correlation of findings to CVEs | Done, verified on Metasploitable 2 |
-| Web dashboard (Flask, read-only) | Done — five sections (Overview, Intelligence, Reconnaissance, VAPT, Assessment report) |
-| Tests | 115 `unittest` tests, all passing ([report](docs/TEST_REPORT.pdf)) |
+| Exploitation time-gap analysis | Done — days between publication, exploit evidence and KEV listing |
+| Historical EPSS monitoring | Done — daily snapshots, 7/14/30-day trends, biggest risers |
+| Remediation management | Done — analyst status workflow + vendor advisory links (CLI writes, read-only dashboard) |
+| Asset-aware risk scoring | Done — contextual score layered on the global CVE risk score |
+| Automated PDF reports | Done — one-click assessment report download |
+| Ranking benchmark | Done — CVSS vs VulnChronix vs asset-aware, with agreement metrics |
+| Web dashboard (Flask, read-only) | Done — ten sections incl. time-gap analysis, EPSS trends, assets & risk, remediation, benchmark |
+| Tests | 190 `unittest` tests, all passing ([report](docs/TEST_REPORT.md)) |
 
 ## How it works
 
@@ -98,14 +104,43 @@ python vapt.py 1                      # Nuclei + security headers on scan 1
 python correlate.py 1                 # link scan 1 to CVEs, ranked by risk
 ```
 
-### 3. Dashboard
+### 3. Analytics and remediation (new features)
+
+```bash
+# Exploitation time-gaps (publication -> exploit -> KEV)
+python timeline_analytics.py                         # summary across all analysed CVEs
+python timeline_analytics.py --cve CVE-2011-2523     # the three gaps for one CVE
+
+# Historical EPSS monitoring (never overwrites; daily snapshots)
+python epss_history.py --snapshot                    # record today's EPSS for all CVEs
+python epss_history.py --api CVE-2021-44228          # backfill a CVE's history from FIRST
+python epss_history.py --cve CVE-2021-44228          # 7/14/30-day trend
+python epss_history.py --rising                      # biggest 30-day risers
+
+# Asset inventory and asset-aware (contextual) risk
+python assets.py discover 1                           # seed assets from scan 1 (defaults)
+python assets.py set 192.168.56.101 --criticality high --exposure internet
+python asset_risk.py 1                                # contextual scores for scan 1
+python asset_risk.py 1 --compare                      # biggest global -> contextual shifts
+
+# Remediation workflow (analyst-only writes; dashboard stays read-only)
+python remediation.py open CVE-2011-2523 192.168.56.101 21
+python remediation.py status CVE-2011-2523 192.168.56.101 21 "In progress"
+python remediation.py refs CVE-2011-2523             # vendor advisory / NVD / KEV links
+python remediation.py list                           # all items with status + priority
+
+# Benchmark: CVSS vs VulnChronix vs asset-aware ranking
+python benchmark.py 1                                 # agreement metrics + top-10 per scheme
+```
+
+### 4. Dashboard
 
 ```bash
 python app.py                          # http://127.0.0.1:5000 (Kali only)
 python app.py --host 192.168.56.10     # also reachable from the Windows host over host-only
 ```
 
-The dashboard is a dark, read-only view with a sidebar and five sections. Figures below are from a live run against Metasploitable 2.
+The dashboard is a dark, read-only view with a sidebar. Alongside the core sections (Overview, Intelligence, Reconnaissance, VAPT, Assessment report) an **Analytics** group adds Time-gap analysis, EPSS trends, Assets & risk, Remediation and a Ranking benchmark. Writes (remediation status, asset values) happen only from the CLI; the browser never changes data or launches a scan. Figures below are from a live run against Metasploitable 2.
 
 <details>
 <summary>Dashboard screenshots</summary>
@@ -148,10 +183,17 @@ The dashboard is a dark, read-only view with a sidebar and five sections. Figure
 ├── recon.py             Nmap + WhatWeb
 ├── vapt.py              Nuclei + security headers
 ├── correlate.py         findings and services -> CVEs
-├── app.py               Flask dashboard (Overview, Intelligence, Recon, VAPT, Report)
+├── timeline_analytics.py exploitation time-gap analysis (publication/exploit/KEV)
+├── epss_history.py      historical EPSS snapshots and 7/14/30-day trends
+├── assets.py            asset inventory (criticality, exposure)
+├── asset_risk.py        asset-aware (contextual) risk score
+├── remediation.py       analyst remediation workflow + vendor advisory links
+├── benchmark.py         CVSS vs VulnChronix vs asset-aware ranking comparison
+├── report.py            PDF assessment report
+├── app.py               Flask dashboard (core sections + analytics)
 ├── templates/, static/  dashboard pages and dark theme
-├── tests/               115 unittest tests
-├── docs/                test report and screenshots
+├── tests/               190 unittest tests
+├── docs/                feature docs, test report and screenshots
 └── data/                SQLite database (not committed)
 ```
 
