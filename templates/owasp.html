@@ -43,7 +43,7 @@
         <td class="num">{{ '{:,}'.format(c.total) }}</td>
         <td class="num dim">{{ '{:,}'.format(c.direct) }}</td>
         <td class="small">
-          {% for w in top[c.code] %}<span class="mono">CWE-{{ w.cwe_id }}</span> {{ (w.name or '')[:40] }} <span class="dim">({{ w.n }})</span>{% if not loop.last %}<br>{% endif %}{% else %}<span class="dim">-</span>{% endfor %}
+          {% for w in top[c.code] %}<span title="CWE-{{ w.cwe_id }} {{ w.name or '' }}"><span class="mono">CWE-{{ w.cwe_id }}</span> {{ (w.name or '')|truncate(44, False, '…', 0) }}</span> <span class="dim">({{ w.n }})</span>{% if not loop.last %}<br>{% endif %}{% else %}<span class="dim">-</span>{% endfor %}
         </td>
       </tr>
       {% endfor %}
