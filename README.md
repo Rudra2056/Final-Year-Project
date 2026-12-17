@@ -159,6 +159,24 @@ The dashboard is a dark, read-only view with a sidebar. Alongside the core secti
 
 </details>
 
+## Hosting the dashboard (Render)
+
+The **read-only** dashboard can be hosted publicly — it exposes no scan-launching
+or data-writing endpoint (the scanning layer is CLI-only and scope-locked to the
+lab, and is never run on the host). Production is served by `gunicorn wsgi:app`.
+
+- `wsgi.py` is the WSGI entry point; it serves the database named by the
+  `VULNCHRONIX_DB_PATH` environment variable, falling back to the local default.
+- `render.yaml` is a [Render](https://render.com) blueprint (free plan) that runs
+  `gunicorn wsgi:app` and points `VULNCHRONIX_DB_PATH` at `data/demo.db`.
+- `data/demo.db` is a small (~6 MB) committed demo database — all KEV CVEs, the
+  top-risk CVEs and the full Metasploitable 2 scan — so the hosted dashboard shows
+  real content. The full 150 MB working database stays local and git-ignored.
+
+To deploy: push the repo, then in Render create a **Blueprint** from this repo (it
+reads `render.yaml`), or a **Web Service** with build `pip install -r requirements.txt`
+and start `gunicorn wsgi:app --bind 0.0.0.0:$PORT`.
+
 ## Safety
 
 - **Scope guard** (`scope.py`): every scan is checked against `LAB_NETWORKS`. With no lab set, everything is refused. Hostnames, public ranges, and ranges bigger than the lab are always refused.
