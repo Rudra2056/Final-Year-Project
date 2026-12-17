@@ -66,6 +66,13 @@ class TestWebApp(unittest.TestCase):
         self.assertNotIn("CVE-2024-0001", self.get("/cves?exploit=1"))
         self.assertIn("CVE-2024-0001", self.get("/cves?q=minor"))
 
+    def test_cve_list_links_each_row_to_nvd(self):
+        html = self.get("/cves")
+        self.assertIn('href="https://nvd.nist.gov/vuln/detail/CVE-2011-2523"', html)
+        self.assertIn('rel="noopener noreferrer"', html)
+        # The CVE id itself still opens VulnChronix's own detail page.
+        self.assertIn('href="/cve/CVE-2011-2523"', html)
+
     def test_bad_query_values_do_not_crash(self):
         self.get("/cves?page=abc")
         self.get("/cves?page=-5")
