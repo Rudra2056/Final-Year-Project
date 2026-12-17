@@ -303,10 +303,17 @@ def create_app(db_path=None):
         points = conn.execute("SELECT COUNT(*) FROM epss_history").fetchone()[0]
         dates = conn.execute(
             "SELECT DISTINCT score_date FROM epss_history ORDER BY score_date DESC LIMIT 2").fetchall()
-        rising = epss_history.rising(db_path, window=30) if points else []
+        try:
+            window = int(request.args.get("window", config.EPSS_RISING_DEFAULT))
+        except (TypeError, ValueError):
+            window = config.EPSS_RISING_DEFAULT
+        if window not in config.EPSS_RISING_WINDOWS:
+            window = config.EPSS_RISING_DEFAULT
+        rising = epss_history.rising(db_path, window=window) if points else []
         cve = (request.args.get("cve") or "").strip().upper()
         trend = epss_history.trend(cve, db_path) if cve else None
         return render_template("epss_trends.html", points=points, days=len(dates),
+                               window=window, windows=config.EPSS_RISING_WINDOWS,
                                rising=rising, cve=cve, trend=trend)
 
     # ---- Feature 4: asset inventory and contextual risk (read-only) ----

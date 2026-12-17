@@ -26,7 +26,7 @@
 <div class="tiles">
   <div class="tile"><div class="k">History points</div><div class="v num">{{ '{:,}'.format(points) }}</div><div class="foot">stored EPSS observations</div></div>
   <div class="tile"><div class="k">Distinct dates</div><div class="v num">{{ days }}{% if days < 2 %}+{% endif %}</div><div class="foot">{% if days < 2 %}need 2+ for trends{% else %}days of history{% endif %}</div></div>
-  <div class="tile"><div class="k">Rising (30d)</div><div class="v num">{{ rising|length }}</div><div class="foot">significant increases</div></div>
+  <div class="tile"><div class="k">Rising ({{ window }}d)</div><div class="v num">{{ rising|length }}</div><div class="foot">significant increases</div></div>
 </div>
 
 <div class="card" style="margin-bottom:16px">
@@ -58,9 +58,15 @@
 </div>
 
 <div class="card">
-  <div class="card-head"><h2>Largest 30-day increases</h2><span class="meta">probability points</span></div>
+  <div class="card-head"><h2>Largest {{ window }}-day increases</h2><span class="meta">probability points</span></div>
+  <div class="filters" style="padding:14px 16px 0">
+    <span class="dim" style="margin-right:4px">window:</span>
+    {% for w in windows %}
+    <a class="chip {{ 'on' if window == w }}" href="{{ url_for('epss_trends_view', window=w, cve=cve or None) }}">{{ w }}-day</a>
+    {% endfor %}
+  </div>
   {% if not rising %}
-    <div class="note">No significant increases yet (or not enough history). This fills in as daily snapshots accrue.</div>
+    <div class="note">No significant increases over this window yet (or not enough history). Shorter windows show movement sooner; longer ones need snapshots spanning that many days.</div>
   {% else %}
   <table>
     <thead><tr><th>CVE</th><th>Previous</th><th>Current</th><th>Change</th><th></th></tr></thead>
