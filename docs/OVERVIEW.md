@@ -4,7 +4,6 @@
 
 - **Author:** Rudra Bahadur Sunuwar
 - **Final year project**
-- **Date:** 2026-12-16
 
 ## In one sentence
 
