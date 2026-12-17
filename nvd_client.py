@@ -17,6 +17,7 @@ import requests
 
 import config
 import db
+from source_util import tracked
 
 NVD_DATE_FORMAT = "%Y-%m-%dT%H:%M:%S.000"
 
@@ -323,10 +324,13 @@ def run_ids(cve_ids):
     eta = f"{seconds / 60:.0f} min" if seconds >= 60 else f"{seconds:.0f} s"
     print(f"Fetching {len(cve_ids)} CVEs by ID, about {eta} ", end="")
     print_rate_info()
-    saved, failed = sync_ids(
-        cve_ids,
-        progress=lambda done, total: print(f"  {done}/{total} done"),
-    )
+    with tracked("nvd") as result:
+        saved, failed = sync_ids(
+            cve_ids,
+            progress=lambda done, total: print(f"  {done}/{total} done"),
+        )
+        result.update(status="partial" if failed else "ok", records=saved,
+                      message=f"{saved} CVEs fetched by ID" + (f", {len(failed)} not found or failed" if failed else ""))
     print(f"Saved {saved} CVEs to {config.DB_PATH}")
     if failed:
         print(f"{len(failed)} not found or failed: {', '.join(failed[:10])}"
@@ -361,7 +365,9 @@ def main():
     mode = "modified" if args.modified else "published"
     print(f"Fetching CVEs {mode} {start:%Y-%m-%d} to {end:%Y-%m-%d} ", end="")
     print_rate_info()
-    count = sync(start, end, by_modified=args.modified)
+    with tracked("nvd") as result:
+        count = sync(start, end, by_modified=args.modified)
+        result.update(records=count, message=f"{count} CVEs {mode} {start:%Y-%m-%d} to {end:%Y-%m-%d}")
     print(f"Saved {count} CVEs to {config.DB_PATH}")
 
 

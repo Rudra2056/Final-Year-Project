@@ -13,6 +13,7 @@ import requests
 
 import config
 import db
+from source_util import tracked
 
 
 class EpssError(Exception):
@@ -111,7 +112,9 @@ def sync(db_path=None, session=None):
 
 def main():
     print("Downloading EPSS scores...")
-    meta, count = sync()
+    with tracked("epss") as result:
+        meta, count = sync()
+        result.update(records=count, message=f"scores for {str(meta.get('score_date', '?'))[:10]}: {count} CVEs")
     print(f"Saved {count} EPSS scores (score date {meta.get('score_date')}, "
           f"model {meta.get('model_version')}) to {config.DB_PATH}")
 

@@ -23,7 +23,7 @@ import zipfile
 
 import config
 import db
-from source_util import SourceError, http_get
+from source_util import SourceError, http_get, tracked
 
 OWASP_NAME = re.compile(r"Category (A\d{2}):\d{4} - (.+)$")
 
@@ -230,4 +230,6 @@ def sync(db_path=None, session=None):
 
 
 if __name__ == "__main__":
-    print(sync()["message"])
+    with tracked("mitre") as status:
+        status.update(sync())
+    print(status["message"])

@@ -4,7 +4,7 @@
 - **Date:** 2026-12-18
 - **Command:** `python -m unittest -v` (from the project root)
 - **Python:** 3.14.10
-- **Result:** **234 tests, 234 passed, 0 failed, 0 errors (~2.3s)**
+- **Result:** **238 tests, 238 passed, 0 failed, 0 errors (~2.2s)**
 
 ## 1. Introduction
 
@@ -47,8 +47,8 @@ Testing is organised at two levels: an automated unit and integration suite
 | Metric | Result |
 |---|---|
 | Test modules | 22 |
-| Test methods | 234 |
-| Passed | 234 |
+| Test methods | 238 |
+| Passed | 238 |
 | Failed / errors | 0 |
 | Run time | ~2.3 seconds |
 | Command | `python -m unittest -v` |
@@ -77,9 +77,9 @@ Testing is organised at two levels: an automated unit and integration suite
 | `test_asset_risk.py` | Asset-aware risk scoring (Feature 4) | 10 |
 | `test_benchmark.py` | CVSS vs VulnChronix vs asset-aware ranking | 4 |
 | `test_dashboard_features.py` | Dashboard views for the four new features | 9 |
-| `test_sources.py` | Multi-source collector (MITRE, OWASP, GitHub, OSV, OpenCVE) | 23 |
+| `test_sources.py` | Multi-source collector (MITRE, OWASP, GitHub, OSV, OpenCVE) | 27 |
 | `test_api.py` | API keys, REST API and the new dashboard pages | 19 |
-| **Total** | | **234** |
+| **Total** | | **238** |
 
 ## 6. Detailed test cases
 
@@ -377,7 +377,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_still_no_scan_launching_endpoint` | The new views add no endpoint that can launch a scan (still read-only). |
 | `test_epss_rising_window_is_configurable` | The EPSS risers window follows `?window=`, and an invalid value falls back to the default. |
 
-### test_sources.py - Multi-source collector - 23 tests
+### test_sources.py - Multi-source collector - 27 tests
 
 | Test | What it verifies |
 |---|---|
@@ -403,6 +403,10 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_rejected_token_is_reported_as_error` | A rejected OpenCVE token is reported as an error. |
 | `test_one_failing_source_does_not_stop_the_others` | One failing source is recorded as `error` and the collector carries on. |
 | `test_target_cves_puts_scan_matches_first` | Per-CVE sources ask about lab scan matches first. |
+| `test_standalone_run_is_recorded` | A source run from its own command is recorded on the Data sources page. |
+| `test_standalone_failure_is_recorded_and_still_raised` | A failed standalone run is recorded as `error` and the error is still raised. |
+| `test_status_write_problem_never_breaks_the_command` | If the status cannot be saved, the command itself still succeeds. |
+| `test_kev_command_records_its_run` | `kev_client.py` records its catalogue version and entry count. |
 | `test_credentials_report_only_yes_or_no` | Credential status shows only set / not set, never the value. |
 
 ### test_api.py - API keys, REST API and new pages - 19 tests
@@ -453,7 +457,7 @@ evidence captured at the moment of the scan, not a permanent property of the tar
 
 ## 8. Conclusion
 
-All 234 automated tests pass, covering data collection, risk scoring, the exploitation
+All 238 automated tests pass, covering data collection, risk scoring, the exploitation
 timeline, reconnaissance, VAPT, correlation and the Flask dashboard, together with the
 five advanced features (time-gap analysis, historical EPSS monitoring, remediation
 management, asset-aware risk scoring and the ranking benchmark), the multi-source collector and the key-protected read-only API, and the safety controls

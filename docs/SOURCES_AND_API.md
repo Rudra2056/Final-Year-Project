@@ -96,7 +96,9 @@ python collector.py --cve CVE-2021-44228    # enrich one CVE from GitHub, OSV an
 Run order: `nvd, kev, epss, exploits, mitre, cwe-links, ghsa, osv, opencve, risk`.
 One source failing is recorded as `error` and the rest still run. Every outcome
 (time, status, record count, message, duration) is stored in `source_status` and
-shown on the **Data sources** page.
+shown on the **Data sources** page. Running a source's own command (for example
+`python nvd_client.py --days 7` or `python kev_client.py`) records its run there too,
+so the page is right whichever way a source was run.
 
 Each source module can also be run on its own, for example
 `python ghsa_client.py CVE-2021-44228` or `python owasp.py --cve CVE-2021-44228`.
