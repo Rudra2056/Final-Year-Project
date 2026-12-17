@@ -50,6 +50,10 @@ EPSS_TREND_WINDOWS = [7, 14, 30]
 EPSS_STABLE_BAND = 0.01
 # A change at or above this magnitude is "significant" (alert threshold).
 EPSS_ALERT_DELTA = 0.10
+# Windows (days) offered on the dashboard's "biggest risers" view, and the default.
+# 2 is useful early on when only a couple of daily snapshots exist.
+EPSS_RISING_WINDOWS = [2, 7, 14, 30]
+EPSS_RISING_DEFAULT = 30
 
 # Public exploit evidence: local files shipped with Kali (update with apt / searchsploit -u)
 EXPLOITDB_CSV = Path("/usr/share/exploitdb/files_exploits.csv")

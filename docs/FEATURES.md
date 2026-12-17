@@ -69,7 +69,10 @@ Dashboard: `/analytics/epss` — history counts, a per-CVE trend lookup, and the
 largest 30-day risers.
 
 Config (`config.py`): `EPSS_TREND_WINDOWS`, `EPSS_STABLE_BAND`, `EPSS_ALERT_DELTA`,
-and the API URL/timeout/retry settings.
+the API URL/timeout/retry settings, and `EPSS_RISING_WINDOWS` / `EPSS_RISING_DEFAULT`
+— the day-windows offered by the dashboard's risers view (a short window such as 2
+shows movement while only a couple of snapshots exist; longer windows need snapshots
+spanning that many days). The window is also selectable per request (`?window=`).
 
 ---
 

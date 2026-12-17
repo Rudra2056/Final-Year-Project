@@ -71,6 +71,15 @@ class TestFeatureViews(unittest.TestCase):
         html = self.get("/analytics/epss?cve=CVE-2011-2523")
         self.assertIn("CVE-2011-2523", html)
 
+    def test_epss_rising_window_is_configurable(self):
+        # A chosen window is honoured and reflected in the heading/tile.
+        html = self.get("/analytics/epss?window=2")
+        self.assertIn("Rising (2d)", html)
+        self.assertIn("Largest 2-day increases", html)
+        # An unsupported window falls back to the default (30), not an error.
+        html = self.get("/analytics/epss?window=999")
+        self.assertIn("Rising (30d)", html)
+
     def test_assets_view_and_detail(self):
         self.assertIn(HOST, self.get("/assets"))
         detail = self.get("/assets/" + HOST)
