@@ -77,6 +77,53 @@ An **Analytics** group adds five more views:
 - **Remediation** — the fix-management workflow: each finding's status, priority and links to the vendor's advisory. Analysts update it from the command line; the dashboard only displays it.
 - **Ranking benchmark** — a side-by-side comparison of ranking by raw CVSS, by VulnChronix's risk score, and by the context-aware score.
 
+## The advanced features, in plain words
+
+On top of the core pipeline, five extra capabilities add depth. Here is what each one
+is and why it is useful.
+
+**1. Time-gap analysis — how fast a vulnerability becomes dangerous.**
+For every vulnerability it measures the number of days between key moments: from being
+published, to a public exploit appearing, to being listed as exploited in the wild. This
+answers a question defenders really care about — *how much warning do we usually get?*
+Where a date is genuinely missing, it says "Unknown" rather than pretending the gap is
+zero, and it is careful not to treat the government listing date as the true "first
+attack" date, because that would overstate what we actually know.
+
+**2. EPSS trends — spotting vulnerabilities that are heating up.**
+EPSS is a daily prediction of how likely a vulnerability is to be attacked in the next
+30 days. VulnChronix keeps a history of these daily scores instead of overwriting them,
+so it can show which vulnerabilities are *rising* fastest — an early-warning signal. It
+only ever stores the real published numbers; it never invents a score to fill a gap. (A
+plain reminder is shown on the page: EPSS is a probability of attack *activity*, not proof
+that your own machine is vulnerable.)
+
+**3. Asset-aware risk — the same vulnerability is not equally dangerous everywhere.**
+The normal risk score rates the vulnerability itself. The asset-aware score adds *context*:
+how exposed the affected machine is (internet-facing vs. isolated), how important it is, and
+how sure we are the match is real. These are blended into a second 0–100 score — for example
+a vulnerability rated 85 on a fully-exposed, important machine lands around 87.5 — so a
+medium problem on a critical, exposed server can rightly rise above a high problem on a
+locked-down one. The original score is always kept too, and the weighting is described
+openly as a sensible starting point that still needs validation.
+
+**4. Remediation — tracking the fix, not just the problem.**
+Each finding can be given a status (Open, In progress, Resolved, and so on), a priority, and
+links to the vendor's official advisory, with a full history of changes. Two safety-minded
+rules matter here: a finding is **never** marked "fixed" just because a later scan didn't
+see it (that has to be a deliberate decision), and the tool never makes up a specific patch
+version — it points to the vendor instead. Analysts update this from the command line; the
+web dashboard only displays it, so it stays read-only.
+
+**5. Ranking benchmark — showing the approach actually helps.**
+This puts three ways of ordering the same findings side by side: by the textbook severity
+score (CVSS) alone, by VulnChronix's risk score, and by the asset-aware score. It then
+measures how much they agree. On the real lab scan the top-10 lists from CVSS-alone and from
+VulnChronix barely overlap — CVSS alone pushes very old "maximum severity" entries to the
+top, while VulnChronix surfaces the ones with real exploit evidence. The benchmark is honest
+about its limits: it shows the rankings *differ*, not that one is proven better, which would
+need testing against confirmed real-world outcomes.
+
 ## Proven on a real target
 
 The whole process was run against Metasploitable 2, a deliberately vulnerable practice
