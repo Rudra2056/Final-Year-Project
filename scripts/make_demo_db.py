@@ -11,7 +11,12 @@ Kept:
   - the top N CVEs by risk score,
   - the full scan records (services, fingerprints, findings, correlations) for SCANS,
   - the asset inventory,
-  - a couple of sample remediation items so that view is not empty.
+  - a couple of sample remediation items so that view is not empty,
+  - CWE links, package advisories and OpenCVE records for the kept CVEs, the full
+    MITRE CWE / CAPEC / OWASP catalogues and the collector status.
+
+API keys are never copied: a hosted site gets its keys from the
+VULNCHRONIX_API_KEY_HASHES environment variable instead.
 
 No values are altered or invented; rows are copied verbatim from the full database.
 
@@ -62,7 +67,8 @@ def build():
     """)
 
     # CVE-keyed tables: only the kept CVEs (identical schema -> SELECT * is safe).
-    for t in ("cves", "kev", "epss", "exploits", "cve_analysis", "epss_history"):
+    for t in ("cves", "kev", "epss", "exploits", "cve_analysis", "epss_history",
+              "cve_cwe", "advisories", "opencve", "source_lookup"):
         con.execute(f"INSERT INTO {t} SELECT * FROM src.{t} "
                     f"WHERE cve_id IN (SELECT cve_id FROM keep)")
 
@@ -72,6 +78,10 @@ def build():
         con.execute(f"INSERT INTO {t} SELECT * FROM src.{t} WHERE {col} IN ({scan_list})")
 
     con.execute("INSERT INTO assets SELECT * FROM src.assets")
+
+    # Reference catalogues (not CVE-specific) and the collector status, copied whole.
+    for t in ("cwe", "cwe_parent", "capec", "cwe_capec", "owasp_category", "cwe_owasp", "source_status"):
+        con.execute(f"INSERT INTO {t} SELECT * FROM src.{t}")
     con.commit()
     con.close()
 
@@ -84,9 +94,12 @@ def build():
     con.execute("VACUUM")
     counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
               for t in ("cves", "kev", "cve_analysis", "scans", "services",
-                        "correlations", "assets", "remediation")}
+                        "correlations", "assets", "remediation", "cve_cwe", "cwe", "capec",
+                        "cwe_owasp", "advisories", "api_keys")}
     con.close()
 
+    if counts["api_keys"]:
+        raise SystemExit("api_keys must be empty in the demo database")
     print(f"Built {DST}")
     for t, n in counts.items():
         print(f"  {t:14} {n}")

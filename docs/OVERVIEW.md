@@ -36,6 +36,14 @@ and it checks a target to see which ones truly apply - so attention goes to what
 | CISA KEV | A government list of vulnerabilities known to be exploited in the wild. |
 | EPSS | A predicted probability that a vulnerability will be exploited soon. |
 | Exploit-DB & Metasploit | Evidence that a working, public exploit exists. |
+| MITRE CWE | The catalogue of weakness *types* (for example "SQL injection"), so each CVE can be described by the kind of mistake behind it. |
+| MITRE CAPEC | The catalogue of attack *patterns*: how attackers typically exploit each kind of weakness. |
+| OWASP Top 10 | The ten best-known categories of web application risk. VulnChronix places each CVE in its category using MITRE's official mapping. |
+| GitHub Security Advisories & OSV.dev | Which software packages are affected and **which version fixes the problem**. |
+| OpenCVE | A CVE tracking service: a readable title, the affected vendors and products, and how often the record has changed (needs the owner's free OpenCVE token). |
+
+One program, `collector.py`, gathers from all of these in a fixed order, keeps going if one
+source is down, and records how each source's last run went.
 
 ## How it decides what is dangerous
 
@@ -75,6 +83,14 @@ An **Analytics** group adds five more views:
 - **Assets & risk** - an inventory of the machines, and a second, context-aware risk score that weighs how exposed and important each machine is.
 - **Remediation** - the fix-management workflow: each finding's status, priority and links to the vendor's advisory. Analysts update it from the command line; the dashboard only displays it.
 - **Ranking benchmark** - a side-by-side comparison of ranking by raw CVSS, by VulnChronix's risk score, and by the context-aware score.
+
+An **Intelligence sources** group adds three more:
+
+- **OWASP Top 10** - how many vulnerabilities fall in each OWASP category, with a click-through to the list.
+- **Data sources** - every source, when it last ran, whether it worked, and which optional keys are set.
+- **API access** - the API keys that exist (shown masked, never in full) and how much each has been used.
+
+Each vulnerability's page now also shows its weakness type, OWASP category, the attack patterns that target it, and the fixed versions published by GitHub and OSV.
 
 ## The advanced features, in plain words
 
@@ -123,6 +139,31 @@ top, while VulnChronix surfaces the ones with real exploit evidence. The benchma
 about its limits: it shows the rankings *differ*, not that one is proven better, which would
 need testing against confirmed real-world outcomes.
 
+### Many sources and an API, in plain words
+
+**One collector for every source.** Before, each data source had its own command. Now one
+command collects from all of them, including four new ones: MITRE's catalogues of weakness
+types and attack patterns, the OWASP Top 10, GitHub's and OSV's records of which software
+version fixes a problem, and OpenCVE. Sources that are asked about one vulnerability at a
+time are pointed only at the ones that matter (those found in the lab, those known to be
+exploited, and the highest-risk ones) and remember what they already asked, so the free
+usage limits are respected.
+
+**OWASP Top 10.** Every vulnerability has a weakness type (a "CWE"). MITRE publishes which
+weakness types belong to each OWASP category, so VulnChronix can say, for example, that
+Log4Shell is an *Injection* problem. If a weakness type is not listed directly, the tool uses
+its nearest listed "parent" type and says so, rather than pretending it is official.
+
+**Fixed versions.** For a vulnerability in an open-source package, GitHub and OSV publish the
+exact version that fixes it (for Log4Shell, log4j-core 2.15.0, or 2.12.2 / 2.3.1 on older
+branches). The vulnerability page now lists these, which makes the fix concrete.
+
+**An API with keys.** Other programs can now ask VulnChronix for its data in a standard
+format (JSON) through a web API. To use it a program needs a key, which VulnChronix creates
+on request. Like a password, a key is shown only once and only a scrambled fingerprint of it
+(a hash) is kept, so even someone who copies the database cannot use the keys. Keys can be
+cancelled at any time. The API can only *read*; it cannot change anything or start a scan.
+
 ## Proven on a real target
 
 The whole process was run against Metasploitable 2, a deliberately vulnerable practice
@@ -151,7 +192,7 @@ should not.
 
 - **Technology:** Python 3, the Flask web framework, an SQLite database, and custom styling for the dashboard.
 - **Security tools used:** Nmap and WhatWeb for reconnaissance; Nuclei and a security-header check for the VAPT layer.
-- **Tested:** 191 automated tests, all passing, plus live end-to-end runs against the lab.
+- **Tested:** 234 automated tests, all passing, plus live end-to-end runs against the lab.
 - **Shared:** the code and documentation are on GitHub.
 - **Hosted:** the read-only dashboard runs live on Render (free tier, served by gunicorn) at https://vulnchronix.onrender.com, backed by a small committed demo database so it shows real content without the 150 MB working database.
 
@@ -165,16 +206,17 @@ Being clear about the limits is part of the work.
 - **The score weights are a reasoned choice, not yet validated.** The way the signals are combined is transparent and explained, but the specific weights are a sensible starting point that could be tuned against real exploitation outcomes.
 - **Tested against one target.** Validation used Metasploitable 2 only, because the tool is deliberately locked to the owned lab. Broader testing would need more authorised targets.
 - **The timeline leans on CISA KEV.** Stages S2-S3 rely on the KEV list, which is authoritative but not exhaustive - so absence from KEV is not proof that something is safe. The other signals (EPSS, exploit existence) partly offset this.
-- **Collection is rate-limited without an API key.** Pulling data from NVD without an API key is throttled to roughly one request every six seconds.
+- **Collection is rate-limited without an API key.** Pulling data from NVD without an API key is throttled to roughly one request every six seconds, and GitHub allows only 60 lookups an hour without a token, so the first full enrichment takes several runs.
+- **Not every vulnerability has a weakness type.** Without one it cannot be placed in an OWASP category.
+- **OpenCVE has not been tested live.** It needs the owner's OpenCVE token; the code follows OpenCVE's published API description and is tested with recorded answers.
 
 **Future work:**
 
 - Add active confirmation for more services (for example OWASP ZAP) to turn more "Likely" results into "Confirmed".
-- Add [OpenCVE](https://www.opencve.io) as an extra intelligence source. OpenCVE is an open-source CVE monitoring and alerting platform; subscribing to it would let VulnChronix pull change notifications and vendor/product subscriptions alongside the existing NVD, KEV, EPSS and exploit feeds, rather than polling NVD alone.
+- Use [OpenCVE](https://www.opencve.io)'s change notifications and vendor/product subscriptions, instead of only looking up individual vulnerabilities (OpenCVE lookups are already in place).
 - Validate and tune the risk-score weights against real-world exploitation data.
 - Add an optional PostgreSQL backend for larger deployments.
 - Support multiple authorised targets with per-engagement scope settings.
-- Support an optional NVD API key for much faster data collection.
 
 ## The one-line summary
 

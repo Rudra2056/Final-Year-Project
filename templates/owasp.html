@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}OWASP Top 10{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="titles">
+    <h1>OWASP Top 10 ({{ edition }}{% if edition == '2025' %} release candidate{% endif %})</h1>
+    <div class="sub">CVEs grouped by the OWASP category of their weakness type (CWE) · mapping taken from MITRE's official OWASP views</div>
+  </div>
+</div>
+
+<div class="filters">
+  {% for e in editions %}
+  <a class="chip {{ 'on' if e == edition }}" href="{{ url_for('owasp_view', edition=e) }}">{{ e }}{% if e == '2025' %} (RC){% endif %}</a>
+  {% endfor %}
+</div>
+
+{% if not cats %}
+<div class="banner">
+  No OWASP data yet. Load it with <span class="mono">python collector.py --source mitre cwe-links</span>.
+</div>
+{% else %}
+<div class="tiles">
+  <div class="tile"><div class="k">Scored CVEs</div><div class="v num">{{ '{:,}'.format(cov.scored) }}</div></div>
+  <div class="tile"><div class="k">With a known CWE</div><div class="v num">{{ '{:,}'.format(cov.with_cwe) }}</div>
+    <div class="foot">from NVD, CISA KEV, GitHub, OpenCVE</div></div>
+  <div class="tile"><div class="k">Mapped to OWASP</div><div class="v num">{{ '{:,}'.format(cov.owasp_mapped) }}</div>
+    <div class="foot">a CVE can sit in more than one category</div></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Categories</h2><span class="meta">click a category to list its CVEs</span></div>
+  <table>
+    <thead><tr><th>Code</th><th>Category</th><th class="num">CVEs</th><th class="num">Direct</th><th>Most common weaknesses</th></tr></thead>
+    <tbody>
+      {% for c in cats %}
+      <tr>
+        <td class="mono">{{ c.code }}</td>
+        <td>
+          {% if edition == default_edition %}<a class="link" href="{{ url_for('cve_list', owasp=c.code) }}">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}
+          <div class="bar" style="height:4px;margin-top:4px;background:var(--line,#e5e5e5)"><div style="height:4px;width:{{ (100 * c.total / max_total) if max_total else 0 }}%;background:var(--accent,#c2410c)"></div></div>
+        </td>
+        <td class="num">{{ '{:,}'.format(c.total) }}</td>
+        <td class="num dim">{{ '{:,}'.format(c.direct) }}</td>
+        <td class="small">
+          {% for w in top[c.code] %}<span class="mono">CWE-{{ w.cwe_id }}</span> {{ (w.name or '')[:40] }} <span class="dim">({{ w.n }})</span>{% if not loop.last %}<br>{% endif %}{% else %}<span class="dim">-</span>{% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="note">
+  <b>Direct</b> means the CVE's own CWE is listed by OWASP for that category. The rest are mapped through the
+  nearest parent CWE in MITRE's hierarchy that OWASP lists (for example a specific kind of injection that rolls up
+  to CWE-74 Injection). OWASP Top 10 is about web application risks, so memory-safety bugs such as buffer
+  overflows correctly have no category.
+</div>
+{% endif %}
+{% endblock %}

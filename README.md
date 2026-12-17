@@ -20,8 +20,10 @@ VulnChronix is a CVE intelligence tool built in Python (Flask and SQLite) and ru
 | Asset-aware risk scoring | Done - contextual score layered on the global CVE risk score |
 | Automated PDF reports | Done - one-click assessment report download |
 | Ranking benchmark | Done - CVSS vs VulnChronix vs asset-aware, with agreement metrics |
-| Web dashboard (Flask, read-only) | Done - ten sections incl. time-gap analysis, EPSS trends, assets & risk, remediation, benchmark |
-| Tests | 190 `unittest` tests, all passing ([report](docs/TEST_REPORT.md)) |
+| Multi-source collector | Done - adds MITRE CWE/CAPEC, OWASP Top 10, GitHub advisories, OSV.dev, OpenCVE ([details](docs/SOURCES_AND_API.md)) |
+| REST API with generated keys | Done - read-only `/api/v1`, keys hashed, created and revoked from the CLI |
+| Web dashboard (Flask, read-only) | Done - thirteen sections incl. analytics, OWASP Top 10, data sources and API access |
+| Tests | 234 `unittest` tests, all passing ([report](docs/TEST_REPORT.md)) |
 
 ## How it works
 
@@ -90,6 +92,19 @@ python risk.py --top 10                    # build timelines and risk scores
 python risk.py --cve CVE-2011-2523         # explain one CVE
 ```
 
+Or collect from every source in one go, including MITRE CWE/CAPEC, the OWASP Top 10
+mapping, GitHub Security Advisories, OSV.dev and OpenCVE
+(see [docs/SOURCES_AND_API.md](docs/SOURCES_AND_API.md)):
+
+```bash
+python collector.py --all                  # every source, then rescoring
+python collector.py                        # status of each source and which keys are set
+python owasp.py                            # CVEs per OWASP Top 10 category
+```
+
+Optional environment variables: `NVD_API_KEY`, `GITHUB_TOKEN` (60 -> 5,000 GitHub
+requests an hour) and `OPENCVE_TOKEN` (required for OpenCVE; skipped without it).
+
 ### 2. Scan the lab (lab only)
 
 Set the lab network first in `config.py`:
@@ -133,14 +148,29 @@ python remediation.py list                           # all items with status + p
 python benchmark.py 1                                 # agreement metrics + top-10 per scheme
 ```
 
-### 4. Dashboard
+### 4. REST API
+
+A read-only JSON API at `/api/v1`, protected by keys VulnChronix generates. Only a
+SHA-256 hash of each key is stored and the key is shown once.
+
+```bash
+python api_keys.py create --name "my-script"   # prints the key once
+python api_keys.py list                        # masked, with usage
+python api_keys.py revoke 1
+curl -H "X-API-Key: $KEY" http://127.0.0.1:5000/api/v1/cves/CVE-2021-44228
+```
+
+Endpoints: `health`, `cves`, `cves/<id>`, `owasp`, `scans`, `scans/<id>`, `sources`.
+GET only; nothing in the API writes data or starts a scan.
+
+### 5. Dashboard
 
 ```bash
 python app.py                          # http://127.0.0.1:5000 (Kali only)
 python app.py --host 192.168.56.10     # also reachable from the Windows host over host-only
 ```
 
-The dashboard is a dark, read-only view with a sidebar. Alongside the core sections (Overview, Intelligence, Reconnaissance, VAPT, Assessment report) an **Analytics** group adds Time-gap analysis, EPSS trends, Assets & risk, Remediation and a Ranking benchmark. Writes (remediation status, asset values) happen only from the CLI; the browser never changes data or launches a scan. Figures below are from a live run against Metasploitable 2.
+The dashboard is a dark, read-only view with a sidebar. Alongside the core sections (Overview, Intelligence, Reconnaissance, VAPT, Assessment report) an **Analytics** group adds Time-gap analysis, EPSS trends, Assets & risk, Remediation and a Ranking benchmark, and an **Intelligence sources** group adds OWASP Top 10, Data sources and API access (keys shown masked). Each CVE page also shows its CWE, OWASP category, CAPEC attack patterns and fixed versions from GitHub and OSV. Writes (remediation status, asset values) happen only from the CLI; the browser never changes data or launches a scan. Figures below are from a live run against Metasploitable 2.
 
 <details>
 <summary>Dashboard screenshots</summary>
@@ -183,6 +213,7 @@ and start `gunicorn wsgi:app --bind 0.0.0.0:$PORT`.
 - Scanner commands run without a shell, so a target string cannot inject commands.
 - Nuclei runs a curated list of 22 templates with OAST callbacks and redirects disabled, so nothing leaves the lab.
 - The dashboard is read-only (no scans from the browser), listens on `127.0.0.1` by default, and refuses `0.0.0.0`.
+- The API is GET-only and key-protected; keys are stored hashed, never accepted in URLs, and created or revoked only from the CLI. Third-party tokens are read from environment variables only.
 - Only scan machines you own. This project targets Metasploitable 2 on an isolated host-only network.
 
 ## Project layout
@@ -195,6 +226,15 @@ and start `gunicorn wsgi:app --bind 0.0.0.0:$PORT`.
 ├── kev_client.py        CISA KEV catalog
 ├── epss_client.py       EPSS daily scores
 ├── exploit_client.py    Exploit-DB and Metasploit evidence (local Kali files)
+├── collector.py         runs every source in order and records each outcome
+├── mitre_client.py      MITRE CWE + CAPEC and the OWASP Top 10 mapping
+├── owasp.py             OWASP Top 10 view of the CVEs (and KEV CWE links)
+├── ghsa_client.py       GitHub Security Advisories (fixed versions)
+├── osv_client.py        OSV.dev (open-source and CPE fixed versions)
+├── opencve_client.py    OpenCVE (needs OPENCVE_TOKEN)
+├── source_util.py       shared HTTP retries and per-CVE lookup bookkeeping
+├── cve_info.py          extra per-CVE data shared by the dashboard and the API
+├── api.py, api_keys.py  read-only REST API and its key management
 ├── timeline.py          S0-S3 exploitation timeline
 ├── risk.py              explainable risk score
 ├── scope.py             lab scope guard
@@ -210,7 +250,7 @@ and start `gunicorn wsgi:app --bind 0.0.0.0:$PORT`.
 ├── report.py            PDF assessment report
 ├── app.py               Flask dashboard (core sections + analytics)
 ├── templates/, static/  dashboard pages and dark theme
-├── tests/               190 unittest tests
+├── tests/               234 unittest tests
 ├── docs/                feature docs, test report and screenshots
 └── data/                SQLite database (not committed)
 ```

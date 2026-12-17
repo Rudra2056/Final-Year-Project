@@ -1,10 +1,10 @@
 # VulnChronix - Software Testing Report
 
 - **Author:** Rudra Bahadur Sunuwar
-- **Date:** 2026-12-17
+- **Date:** 2026-12-18
 - **Command:** `python -m unittest -v` (from the project root)
 - **Python:** 3.14.10
-- **Result:** **190 tests, 190 passed, 0 failed, 0 errors (~1.0s)**
+- **Result:** **234 tests, 234 passed, 0 failed, 0 errors (~2.3s)**
 
 ## 1. Introduction
 
@@ -22,7 +22,8 @@ Testing is organised at two levels: an automated unit and integration suite
 
 - **Framework:** Python's built-in `unittest`, run with `python -m unittest -v` after every change.
 - **Isolation:** tests use a temporary SQLite database, so a run never touches the working data.
-- **External services mocked:** NVD, KEV, EPSS, Exploit-DB and Metasploit responses are supplied
+- **External services mocked:** NVD, KEV, EPSS, Exploit-DB, Metasploit, MITRE CWE/CAPEC, GitHub,
+  OSV and OpenCVE responses are supplied
   as fixtures, so the suite is deterministic, offline and fast.
 - **Negative and failure testing:** malformed input, empty downloads, network errors and retry
   limits are tested, not only the happy path.
@@ -45,11 +46,11 @@ Testing is organised at two levels: an automated unit and integration suite
 
 | Metric | Result |
 |---|---|
-| Test modules | 20 |
-| Test methods | 190 |
-| Passed | 190 |
+| Test modules | 22 |
+| Test methods | 234 |
+| Passed | 234 |
 | Failed / errors | 0 |
-| Run time | ~1.0 seconds |
+| Run time | ~2.3 seconds |
 | Command | `python -m unittest -v` |
 
 ## 5. Coverage by module
@@ -65,7 +66,7 @@ Testing is organised at two levels: an automated unit and integration suite
 | `test_kev_client.py` | CISA KEV collector | 9 |
 | `test_epss_client.py` | EPSS collector | 9 |
 | `test_exploit_client.py` | Exploit evidence (Exploit-DB, Metasploit) | 7 |
-| `test_app.py` | Flask dashboard & bind guard | 14 |
+| `test_app.py` | Flask dashboard & bind guard | 15 |
 | `test_db.py` | Database layer | 3 |
 | `test_config.py` | Configuration | 4 |
 | `test_report.py` | PDF assessment report | 11 |
@@ -75,8 +76,10 @@ Testing is organised at two levels: an automated unit and integration suite
 | `test_assets.py` | Asset inventory (Feature 4) | 8 |
 | `test_asset_risk.py` | Asset-aware risk scoring (Feature 4) | 10 |
 | `test_benchmark.py` | CVSS vs VulnChronix vs asset-aware ranking | 4 |
-| `test_dashboard_features.py` | Dashboard views for the four new features | 8 |
-| **Total** | | **190** |
+| `test_dashboard_features.py` | Dashboard views for the four new features | 9 |
+| `test_sources.py` | Multi-source collector (MITRE, OWASP, GitHub, OSV, OpenCVE) | 23 |
+| `test_api.py` | API keys, REST API and the new dashboard pages | 19 |
+| **Total** | | **234** |
 
 ## 6. Detailed test cases
 
@@ -221,7 +224,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_resync_does_not_duplicate` | A re-sync does not duplicate rows. |
 | `test_missing_source_keeps_old_rows` | A missing source keeps previously stored rows. |
 
-### test_app.py - Flask dashboard & bind guard - 14 tests
+### test_app.py - Flask dashboard & bind guard - 15 tests
 
 | Test | What it verifies |
 |---|---|
@@ -234,6 +237,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_unknown_or_invalid_cve_is_404` | An unknown or invalid CVE id returns HTTP 404. |
 | `test_scans` | Scan routes redirect and serve the report, recon and VAPT views correctly. |
 | `test_no_scan_launching_endpoint` | The dashboard exposes no endpoint that can launch a scan (read-only). |
+| `test_cve_list_links_each_row_to_nvd` | Each Intelligence row links to NVD in a new tab (`noopener noreferrer`) and keeps the local CVE link. |
 | `test_loopback_always_allowed` | Binding the server to loopback is always permitted. |
 | `test_lab_address_allowed` | Binding to the lab host-only address is permitted. |
 | `test_all_interfaces_refused` | Binding to all interfaces (0.0.0.0) is refused. |
@@ -359,7 +363,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_compare_reports_agreement_metrics` | Overlap and Spearman agreement metrics are reported. |
 | `test_spearman_none_when_too_few` | Spearman is `None` when there are too few items. |
 
-### test_dashboard_features.py - Dashboard views for the new features - 8 tests
+### test_dashboard_features.py - Dashboard views for the new features - 9 tests
 
 | Test | What it verifies |
 |---|---|
@@ -371,6 +375,59 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_remediation_view` | The remediation page renders and states findings are never auto-resolved. |
 | `test_benchmark_view` | The benchmark page renders. |
 | `test_still_no_scan_launching_endpoint` | The new views add no endpoint that can launch a scan (still read-only). |
+| `test_epss_rising_window_is_configurable` | The EPSS risers window follows `?window=`, and an invalid value falls back to the default. |
+
+### test_sources.py - Multi-source collector - 23 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_parse_cwe_reads_weaknesses_parents_and_capec_links` | The MITRE CWE file (zipped) gives weakness names, groupings, research-view parent links and CAPEC links. |
+| `test_owasp_categories_come_from_the_mitre_views` | OWASP 2021 and 2025 categories and members are read from MITRE's OWASP views; other groupings are ignored. |
+| `test_closure_maps_children_through_the_nearest_listed_parent` | A CWE not listed by OWASP is mapped through its nearest listed parent; unrelated CWEs get no category. |
+| `test_parse_capec_skips_deprecated` | CAPEC parsing keeps severity and likelihood and drops deprecated patterns. |
+| `test_rejects_entity_declarations_and_bad_xml` | XML declaring entities, and malformed XML, are refused (XML attack protection). |
+| `test_sync_stores_catalogues_and_links_cves_to_owasp` | A full MITRE sync stores the catalogues and links a CVE to OWASP and CAPEC through its CWE. |
+| `test_nvd_parse_keeps_real_cwes_only` | NVD CWE ids are captured; placeholders such as `NVD-CWE-Other` are skipped. |
+| `test_save_cves_replaces_nvd_links_but_keeps_other_sources` | Re-saving a CVE replaces NVD's CWE links without touching other sources' links. |
+| `test_kev_cwes_are_linked` | KEV CWE ids are linked to CVEs; re-running does not duplicate them. |
+| `test_parse_skips_withdrawn_and_keeps_missing_fix_as_null` | Withdrawn GitHub advisories are skipped; a missing fix stays empty, never invented. |
+| `test_sync_stores_rows_sends_token_and_skips_recent_lookups` | GitHub results are stored, the token is sent as a header, and a recently checked CVE is not asked again. |
+| `test_rate_limit_stops_cleanly_as_partial` | An exhausted GitHub rate limit stops the run cleanly with status `partial`. |
+| `test_parse_packages_git_fixes_and_cpe_ranges` | OSV package ranges, fixing commits and CPE fixed versions are all extracted. |
+| `test_404_is_recorded_as_checked_with_nothing_found` | A CVE unknown to OSV is recorded as checked with nothing found. |
+| `test_complete_run_reports_ok_and_limit_reports_what_is_left` | A capped run reports how many CVEs are left; a complete run reports `ok`. |
+| `test_server_errors_are_retried` | A temporary server error (503) is retried. |
+| `test_without_a_token_the_source_is_skipped_not_faked` | Without `OPENCVE_TOKEN`, OpenCVE is skipped and no request is made. |
+| `test_parse_vendor_products_and_cwes` | OpenCVE vendors, products and CWEs are parsed. |
+| `test_sync_uses_bearer_token_and_stores_record` | The OpenCVE token is sent as a Bearer header and the record is stored. |
+| `test_rejected_token_is_reported_as_error` | A rejected OpenCVE token is reported as an error. |
+| `test_one_failing_source_does_not_stop_the_others` | One failing source is recorded as `error` and the collector carries on. |
+| `test_target_cves_puts_scan_matches_first` | Per-CVE sources ask about lab scan matches first. |
+| `test_credentials_report_only_yes_or_no` | Credential status shows only set / not set, never the value. |
+
+### test_api.py - API keys, REST API and new pages - 19 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_only_a_hash_is_stored` | A key is `vcx_` plus random text; only its SHA-256 hash and a short prefix are stored. |
+| `test_keys_are_unique_and_need_a_name` | Keys are unique and a name is required. |
+| `test_verify_counts_use_and_revoke_blocks` | A valid key is accepted and counted; wrong keys are refused; a revoked key stops working. |
+| `test_environment_hashes_for_hosted_servers` | Key hashes from `VULNCHRONIX_API_KEY_HASHES` are accepted; malformed entries are ignored. |
+| `test_health_needs_no_key` | `/api/v1/health` answers without a key. |
+| `test_every_data_endpoint_needs_a_key` | Every data endpoint returns 401 without a key or with a wrong key, and 200 with a valid one. |
+| `test_bearer_header_works_and_key_in_url_is_refused` | `Authorization: Bearer` works; a key in the URL is refused. |
+| `test_revoked_key_is_refused` | A revoked key gets 401. |
+| `test_api_is_read_only` | POST, PUT, DELETE and PATCH return 405; there is no scan-launching API route. |
+| `test_cve_detail_includes_the_new_sources` | A CVE's API record includes risk, KEV, OWASP, CWE names and fixed versions. |
+| `test_cve_errors_are_json` | Invalid and unknown CVE ids and unknown endpoints return JSON errors. |
+| `test_list_filters_and_bounded_paging` | List filters (KEV, OWASP) work and page size is capped; bad page values do not crash. |
+| `test_rate_limit` | Requests over the per-minute limit get 429. |
+| `test_sources_never_expose_secret_values` | The sources endpoint never contains a token value. |
+| `test_new_pages_render` | The OWASP, Data sources and API access pages render, including with an invalid edition. |
+| `test_api_page_masks_keys` | The API access page shows only the key prefix, never the full key. |
+| `test_pages_offer_no_key_or_scan_forms` | The new pages contain no forms (keys and scans stay CLI-only). |
+| `test_cve_page_shows_owasp_cwe_and_fix` | The CVE page shows the OWASP category, CWE, fixed version and advisory id. |
+| `test_intelligence_owasp_filter` | The Intelligence list filters by OWASP category. |
 
 ## 7. Live end-to-end testing (lab)
 
@@ -396,10 +453,10 @@ evidence captured at the moment of the scan, not a permanent property of the tar
 
 ## 8. Conclusion
 
-All 190 automated tests pass, covering data collection, risk scoring, the exploitation
+All 234 automated tests pass, covering data collection, risk scoring, the exploitation
 timeline, reconnaissance, VAPT, correlation and the Flask dashboard, together with the
 five advanced features (time-gap analysis, historical EPSS monitoring, remediation
-management, asset-aware risk scoring and the ranking benchmark) and the safety controls
+management, asset-aware risk scoring and the ranking benchmark), the multi-source collector and the key-protected read-only API, and the safety controls
 that confine scanning to the authorised lab. The new tests specifically verify the
 honesty rules - missing dates reported as "Unknown" not 0, EPSS values never invented,
 no patch versions fabricated, and findings never auto-resolved. The pipeline has also

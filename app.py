@@ -16,14 +16,19 @@ import math
 
 from flask import Flask, Response, abort, g, redirect, render_template, request, url_for
 
+import api
+import api_keys
 import asset_risk
 import assets
 import benchmark
 import config
+import collector
 import correlate
+import cve_info
 import db
 import epss_history
 import nvd_client
+import owasp
 import remediation
 import report
 import risk
@@ -38,6 +43,7 @@ def create_app(db_path=None):
     app = Flask(__name__)
     app.config["DB_PATH"] = db_path or config.DB_PATH
     db.init_db(app.config["DB_PATH"])
+    app.register_blueprint(api.bp)
 
     def get_db():
         if "conn" not in g:
@@ -109,6 +115,14 @@ def create_app(db_path=None):
         search = request.args.get("q", "").strip()
         kev_only = request.args.get("kev") == "1"
         exploit_only = request.args.get("exploit") == "1"
+        owasp_code = request.args.get("owasp", "").upper()
+        owasp_cat = None
+        if owasp_code:
+            owasp_cat = conn.execute(
+                "SELECT code, name, edition FROM owasp_category WHERE edition = ? AND code = ?",
+                (config.OWASP_DEFAULT_EDITION, owasp_code)).fetchone()
+            if not owasp_cat:
+                owasp_code = ""
         page = max(request.args.get("page", 1, type=int) or 1, 1)
 
         where, params = [], []
@@ -122,6 +136,10 @@ def create_app(db_path=None):
             where.append("a.s2_date IS NOT NULL")
         if exploit_only:
             where.append("a.current_stage >= 1 AND EXISTS (SELECT 1 FROM exploits e WHERE e.cve_id = c.cve_id)")
+        if owasp_code:
+            where.append("""EXISTS (SELECT 1 FROM cve_cwe cc JOIN cwe_owasp co ON co.cwe_id = cc.cwe_id
+                            WHERE cc.cve_id = c.cve_id AND co.edition = ? AND co.code = ?)""")
+            params += [config.OWASP_DEFAULT_EDITION, owasp_code]
         where_sql = ("WHERE " + " AND ".join(where)) if where else ""
 
         total = conn.execute(
@@ -168,7 +186,7 @@ def create_app(db_path=None):
         ]
         return render_template("cves.html", rows=rows, total=total, page=page, pages=pages,
                                band=band, q=search, kev_only=kev_only, exploit_only=exploit_only,
-                               band_names=BANDS, facets=facets, epss_dist=epss_dist, rules=rules)
+                               owasp_cat=owasp_cat, band_names=BANDS, facets=facets, epss_dist=epss_dist, rules=rules)
 
     # ---------- CVE detail ----------
     @app.route("/cve/<cve_id>")
@@ -187,8 +205,9 @@ def create_app(db_path=None):
         seen_in = conn.execute(
             """SELECT DISTINCT scan_id, host, port, confidence FROM correlations
                WHERE cve_id = ? ORDER BY scan_id DESC""", (cve_id,)).fetchall()
+        extra = cve_info.everything(conn, cve_id, advisory_limit=25)
         return render_template("cve.html", cve=cve, facts=facts, tl=tl, score=score,
-                               kev=kev, exploits=exploits, seen_in=seen_in)
+                               kev=kev, exploits=exploits, seen_in=seen_in, extra=extra)
 
     # ---------- scans: Reconnaissance / VAPT / Assessment report ----------
     def _scan_or_latest(scan_id):
@@ -369,8 +388,56 @@ def create_app(db_path=None):
         result = benchmark.compare(scan["id"], app.config["DB_PATH"], top_n=10)
         return render_template("benchmark.html", result=result, scan=scan)
 
+    # ---------- intelligence sources, OWASP and API ----------
+    @app.route("/owasp")
+    def owasp_view():
+        edition = request.args.get("edition", config.OWASP_DEFAULT_EDITION)
+        if edition not in config.OWASP_VIEWS:
+            edition = config.OWASP_DEFAULT_EDITION
+        cats = owasp.categories(edition, app.config["DB_PATH"])
+        cov = owasp.coverage(app.config["DB_PATH"], edition)
+        top = {}
+        conn = get_db()
+        for c in cats:
+            top[c["code"]] = conn.execute(
+                """SELECT cc.cwe_id, w.name, COUNT(DISTINCT cc.cve_id) AS n
+                   FROM cwe_owasp co JOIN cve_cwe cc ON cc.cwe_id = co.cwe_id
+                   JOIN cve_analysis a ON a.cve_id = cc.cve_id
+                   LEFT JOIN cwe w ON w.cwe_id = cc.cwe_id
+                   WHERE co.edition = ? AND co.code = ?
+                   GROUP BY cc.cwe_id ORDER BY n DESC LIMIT 3""", (edition, c["code"])).fetchall()
+        return render_template("owasp.html", cats=cats, cov=cov, top=top, edition=edition,
+                               editions=list(config.OWASP_VIEWS),
+                               default_edition=config.OWASP_DEFAULT_EDITION,
+                               max_total=max([c["total"] for c in cats] or [0]))
+
+    @app.route("/sources")
+    def sources_view():
+        conn = get_db()
+        counts = {
+            "cwe_links": conn.execute("SELECT COUNT(*) FROM cve_cwe").fetchone()[0],
+            "cwe": conn.execute("SELECT COUNT(*) FROM cwe").fetchone()[0],
+            "capec": conn.execute("SELECT COUNT(*) FROM capec").fetchone()[0],
+            "advisories": conn.execute("SELECT COUNT(*) FROM advisories").fetchone()[0],
+            "fixed": conn.execute(
+                "SELECT COUNT(DISTINCT cve_id) FROM advisories WHERE fixed_version IS NOT NULL").fetchone()[0],
+            "opencve": conn.execute("SELECT COUNT(*) FROM opencve").fetchone()[0],
+        }
+        return render_template("sources.html", sources=collector.status(app.config["DB_PATH"]),
+                               creds=collector.credentials(), counts=counts)
+
+    @app.route("/api-access")
+    def api_view():
+        keys = api_keys.list_keys(app.config["DB_PATH"])
+        return render_template("api_access.html", keys=keys,
+                               env_keys=len(api_keys.env_keys()),
+                               rate=config.API_RATE_LIMIT_PER_MIN,
+                               base=request.host_url.rstrip("/"))
+
     @app.errorhandler(404)
     def not_found(_e):
+        if request.path.startswith("/api/"):
+            return api.error(404, "not_found", "No such API endpoint or record.")
         return render_template("404.html"), 404
 
     @app.template_filter("fromjson")

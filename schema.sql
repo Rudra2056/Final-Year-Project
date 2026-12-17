@@ -223,3 +223,131 @@ CREATE TABLE IF NOT EXISTS correlations (
     UNIQUE (scan_id, host, port, cve_id, method)
 );
 CREATE INDEX IF NOT EXISTS idx_correlations_scan ON correlations (scan_id);
+
+-- ===== Multi-source intelligence (OWASP, MITRE, GitHub, OSV, OpenCVE) and the API =====
+
+-- Weakness types (CWE) linked to each CVE, and which source said so.
+CREATE TABLE IF NOT EXISTS cve_cwe (
+    cve_id   TEXT NOT NULL,
+    cwe_id   INTEGER NOT NULL,       -- 79 for CWE-79
+    source   TEXT NOT NULL,          -- nvd / kev / ghsa / opencve
+    PRIMARY KEY (cve_id, cwe_id, source)
+);
+CREATE INDEX IF NOT EXISTS idx_cve_cwe_cwe ON cve_cwe (cwe_id);
+
+-- MITRE CWE catalogue.
+CREATE TABLE IF NOT EXISTS cwe (
+    cwe_id       INTEGER PRIMARY KEY,
+    name         TEXT NOT NULL,
+    abstraction  TEXT,               -- Pillar / Class / Base / Variant
+    status       TEXT,
+    likelihood   TEXT,               -- MITRE "Likelihood of Exploit"
+    description  TEXT
+);
+-- "ChildOf" links in MITRE's research view, used to map a CWE to a parent's OWASP category.
+CREATE TABLE IF NOT EXISTS cwe_parent (
+    cwe_id     INTEGER NOT NULL,
+    parent_id  INTEGER NOT NULL,
+    PRIMARY KEY (cwe_id, parent_id)
+);
+
+-- MITRE CAPEC attack patterns, and which weaknesses they exploit.
+CREATE TABLE IF NOT EXISTS capec (
+    capec_id     INTEGER PRIMARY KEY,
+    name         TEXT NOT NULL,
+    abstraction  TEXT,
+    status       TEXT,
+    severity     TEXT,               -- MITRE "Typical Severity"
+    likelihood   TEXT,               -- MITRE "Likelihood Of Attack"
+    description  TEXT
+);
+CREATE TABLE IF NOT EXISTS cwe_capec (
+    cwe_id    INTEGER NOT NULL,
+    capec_id  INTEGER NOT NULL,
+    PRIMARY KEY (cwe_id, capec_id)
+);
+
+-- OWASP Top 10 categories and their official CWE members (taken from MITRE's
+-- OWASP views: 1344 for 2021, 1450 for the 2025 release candidate).
+CREATE TABLE IF NOT EXISTS owasp_category (
+    edition   TEXT NOT NULL,         -- '2021' or '2025'
+    code      TEXT NOT NULL,         -- 'A03'
+    name      TEXT NOT NULL,         -- 'Injection'
+    mitre_id  INTEGER,               -- the MITRE grouping that defines it
+    PRIMARY KEY (edition, code)
+);
+-- Every CWE mapped to an OWASP category: directly (via_cwe NULL) or through the
+-- nearest parent CWE that OWASP lists (via_cwe = that parent).
+CREATE TABLE IF NOT EXISTS cwe_owasp (
+    edition  TEXT NOT NULL,
+    cwe_id   INTEGER NOT NULL,
+    code     TEXT NOT NULL,
+    via_cwe  INTEGER,
+    PRIMARY KEY (edition, cwe_id, code)
+);
+CREATE INDEX IF NOT EXISTS idx_cwe_owasp_cwe ON cwe_owasp (cwe_id);
+
+-- Package advisories with fix information (GitHub Security Advisories, OSV.dev).
+CREATE TABLE IF NOT EXISTS advisories (
+    id                INTEGER PRIMARY KEY,
+    source            TEXT NOT NULL,          -- ghsa / osv
+    advisory_id       TEXT NOT NULL,          -- GHSA-xxxx or the OSV id
+    cve_id            TEXT NOT NULL,
+    ecosystem         TEXT NOT NULL DEFAULT '',  -- maven / pip / npm / CPE / GIT ...
+    package           TEXT NOT NULL DEFAULT '',
+    vulnerable_range  TEXT NOT NULL DEFAULT '',
+    fixed_version     TEXT,                   -- NULL when the source gives no fix
+    severity          TEXT,
+    url               TEXT,
+    published         TEXT,
+    fetched_at        TEXT NOT NULL,
+    UNIQUE (source, advisory_id, ecosystem, package, vulnerable_range)
+);
+CREATE INDEX IF NOT EXISTS idx_advisories_cve ON advisories (cve_id);
+
+-- OpenCVE details per CVE (title, affected vendors/products, change history size).
+CREATE TABLE IF NOT EXISTS opencve (
+    cve_id      TEXT PRIMARY KEY,
+    title       TEXT,
+    vendors     TEXT,               -- comma-separated
+    products    TEXT,               -- comma-separated vendor:product
+    changes     INTEGER,            -- number of tracked changes to the CVE
+    updated_at  TEXT,               -- when OpenCVE last saw it change
+    fetched_at  TEXT NOT NULL
+);
+
+-- Which CVEs each per-CVE source has already been asked about, so a re-run does
+-- not repeat the request. found = 0 records "checked, nothing there".
+CREATE TABLE IF NOT EXISTS source_lookup (
+    source      TEXT NOT NULL,
+    cve_id      TEXT NOT NULL,
+    checked_at  TEXT NOT NULL,
+    found       INTEGER NOT NULL,
+    PRIMARY KEY (source, cve_id)
+);
+
+-- Outcome of the last collector run for each source.
+CREATE TABLE IF NOT EXISTS source_status (
+    source      TEXT PRIMARY KEY,
+    last_run    TEXT NOT NULL,
+    status      TEXT NOT NULL,       -- ok / partial / skipped / error
+    records     INTEGER NOT NULL DEFAULT 0,
+    message     TEXT,
+    duration_s  REAL
+);
+
+-- VulnChronix API keys. Only a SHA-256 hash of each key is stored; the key itself
+-- is shown once, when it is created.
+CREATE TABLE IF NOT EXISTS api_keys (
+    id            INTEGER PRIMARY KEY,
+    name          TEXT NOT NULL,
+    prefix        TEXT NOT NULL,     -- first characters, safe to display
+    key_hash      TEXT NOT NULL UNIQUE,
+    created_at    TEXT NOT NULL,
+    last_used_at  TEXT,
+    use_count     INTEGER NOT NULL DEFAULT 0,
+    revoked_at    TEXT
+);
+
+-- Lets the dashboard count CVEs by CVSS score without reading every description.
+CREATE INDEX IF NOT EXISTS idx_cves_cvss ON cves (cvss_score);

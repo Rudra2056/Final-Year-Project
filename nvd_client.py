@@ -140,7 +140,20 @@ def parse_cve(vuln):
         "cvss_score": score,
         "cvss_severity": severity,
         "cvss_vector": vector,
+        "cwe_ids": parse_cwes(cve),
     }
+
+
+def parse_cwes(cve):
+    """CWE numbers NVD lists for a CVE, e.g. [79, 89]. Placeholders such as
+    NVD-CWE-Other or NVD-CWE-noinfo are not real CWEs and are skipped."""
+    found = set()
+    for weakness in cve.get("weaknesses", []):
+        for desc in weakness.get("description", []):
+            value = (desc.get("value") or "").strip()
+            if value.startswith("CWE-") and value[4:].isdigit():
+                found.add(int(value[4:]))
+    return sorted(found)
 
 
 def save_cves(conn, rows):
@@ -159,6 +172,14 @@ def save_cves(conn, rows):
             cvss_vector   = excluded.cvss_vector
     """
     conn.executemany(sql, rows)
+    # Keep NVD's CWE links in step with the latest copy of each CVE.
+    for row in rows:
+        if "cwe_ids" not in row:
+            continue
+        conn.execute("DELETE FROM cve_cwe WHERE cve_id = ? AND source = 'nvd'", (row["cve_id"],))
+        conn.executemany(
+            "INSERT OR IGNORE INTO cve_cwe (cve_id, cwe_id, source) VALUES (?, ?, 'nvd')",
+            [(row["cve_id"], cwe) for cwe in row["cwe_ids"]])
     conn.commit()
     return len(rows)
 
