@@ -11,16 +11,16 @@ VulnChronix is a CVE intelligence tool built in Python (Flask and SQLite) and ru
 | Part | State |
 |---|---|
 | Intelligence collection (NVD, CISA KEV, EPSS, Exploit-DB, Metasploit) | Done, verified against live sources |
-| S0–S3 exploitation timeline and risk score | Done |
+| S0-S3 exploitation timeline and risk score | Done |
 | Recon (Nmap, WhatWeb) and VAPT (Nuclei, security headers) | Done, verified on Metasploitable 2 |
 | Correlation of findings to CVEs | Done, verified on Metasploitable 2 |
-| Exploitation time-gap analysis | Done — days between publication, exploit evidence and KEV listing |
-| Historical EPSS monitoring | Done — daily snapshots, 7/14/30-day trends, biggest risers |
-| Remediation management | Done — analyst status workflow + vendor advisory links (CLI writes, read-only dashboard) |
-| Asset-aware risk scoring | Done — contextual score layered on the global CVE risk score |
-| Automated PDF reports | Done — one-click assessment report download |
-| Ranking benchmark | Done — CVSS vs VulnChronix vs asset-aware, with agreement metrics |
-| Web dashboard (Flask, read-only) | Done — ten sections incl. time-gap analysis, EPSS trends, assets & risk, remediation, benchmark |
+| Exploitation time-gap analysis | Done - days between publication, exploit evidence and KEV listing |
+| Historical EPSS monitoring | Done - daily snapshots, 7/14/30-day trends, biggest risers |
+| Remediation management | Done - analyst status workflow + vendor advisory links (CLI writes, read-only dashboard) |
+| Asset-aware risk scoring | Done - contextual score layered on the global CVE risk score |
+| Automated PDF reports | Done - one-click assessment report download |
+| Ranking benchmark | Done - CVSS vs VulnChronix vs asset-aware, with agreement metrics |
+| Web dashboard (Flask, read-only) | Done - ten sections incl. time-gap analysis, EPSS trends, assets & risk, remediation, benchmark |
 | Tests | 190 `unittest` tests, all passing ([report](docs/TEST_REPORT.md)) |
 
 ## How it works
@@ -41,7 +41,7 @@ ExDB ┘     lab target ─> scope check ─> Nmap + WhatWeb ─> Nuclei + heade
 | S2 | Exploited in the wild | CISA KEV date added |
 | S3 | Ransomware use | CISA KEV ransomware flag |
 
-### Risk score (0–100)
+### Risk score (0-100)
 
 | Factor | Max | Rule |
 |---|---|---|
@@ -145,23 +145,23 @@ The dashboard is a dark, read-only view with a sidebar. Alongside the core secti
 <details>
 <summary>Dashboard screenshots</summary>
 
-**Intelligence** — every stored CVE with its stage, KEV status, EPSS and score, plus the EPSS distribution and scoring rules.
+**Intelligence** - every stored CVE with its stage, KEV status, EPSS and score, plus the EPSS distribution and scoring rules.
 ![Intelligence](docs/screenshots/intelligence.png)
 
-**Reconnaissance** — open ports, services and web technologies.
+**Reconnaissance** - open ports, services and web technologies.
 ![Reconnaissance](docs/screenshots/reconnaissance.png)
 
-**VAPT** — Nuclei and security-header findings with a severity breakdown.
+**VAPT** - Nuclei and security-header findings with a severity breakdown.
 ![VAPT](docs/screenshots/vapt.png)
 
-**Assessment report** — correlations grouped into Confirmed, Potential, Unverified and Info, each with an asset score.
+**Assessment report** - correlations grouped into Confirmed, Potential, Unverified and Info, each with an asset score.
 ![Assessment report](docs/screenshots/report.png)
 
 </details>
 
 ## Hosting the dashboard (Render)
 
-The **read-only** dashboard can be hosted publicly — it exposes no scan-launching
+The **read-only** dashboard can be hosted publicly - it exposes no scan-launching
 or data-writing endpoint (the scanning layer is CLI-only and scope-locked to the
 lab, and is never run on the host). Production is served by `gunicorn wsgi:app`.
 
@@ -169,8 +169,8 @@ lab, and is never run on the host). Production is served by `gunicorn wsgi:app`.
   `VULNCHRONIX_DB_PATH` environment variable, falling back to the local default.
 - `render.yaml` is a [Render](https://render.com) blueprint (free plan) that runs
   `gunicorn wsgi:app` and points `VULNCHRONIX_DB_PATH` at `data/demo.db`.
-- `data/demo.db` is a small (~6 MB) committed demo database — all KEV CVEs, the
-  top-risk CVEs and the full Metasploitable 2 scan — so the hosted dashboard shows
+- `data/demo.db` is a small (~6 MB) committed demo database - all KEV CVEs, the
+  top-risk CVEs and the full Metasploitable 2 scan - so the hosted dashboard shows
   real content. The full 150 MB working database stays local and git-ignored.
 
 To deploy: push the repo, then in Render create a **Blueprint** from this repo (it
@@ -195,7 +195,7 @@ and start `gunicorn wsgi:app --bind 0.0.0.0:$PORT`.
 ├── kev_client.py        CISA KEV catalog
 ├── epss_client.py       EPSS daily scores
 ├── exploit_client.py    Exploit-DB and Metasploit evidence (local Kali files)
-├── timeline.py          S0–S3 exploitation timeline
+├── timeline.py          S0-S3 exploitation timeline
 ├── risk.py              explainable risk score
 ├── scope.py             lab scope guard
 ├── recon.py             Nmap + WhatWeb
@@ -217,4 +217,4 @@ and start `gunicorn wsgi:app --bind 0.0.0.0:$PORT`.
 
 ## Licence
 
-MIT — see [LICENSE](LICENSE). Academic final-year project; use the scanning layer only against systems you own.
+MIT - see [LICENSE](LICENSE). Academic final-year project; use the scanning layer only against systems you own.

@@ -1,4 +1,4 @@
-# VulnChronix — Software Testing Report
+# VulnChronix - Software Testing Report
 
 - **Author:** Rudra Bahadur Sunuwar
 - **Date:** 2026-12-17
@@ -9,14 +9,14 @@
 ## 1. Introduction
 
 VulnChronix collects CVE intelligence from NVD, CISA KEV, EPSS and public exploit
-sources, builds an S0–S3 exploitation timeline with an explainable 0–100 risk score,
+sources, builds an S0-S3 exploitation timeline with an explainable 0-100 risk score,
 runs reconnaissance and a small VAPT layer against an isolated lab, and correlates
 findings back to CVEs. Because the tool runs active security tools, testing focuses
 not only on correctness but on the safety controls that keep scanning confined to
 the authorised lab.
 
 Testing is organised at two levels: an automated unit and integration suite
-(Sections 4–6) and live end-to-end testing against the lab target (Section 7).
+(Sections 4-6) and live end-to-end testing against the lab target (Section 7).
 
 ## 2. Test approach
 
@@ -60,7 +60,7 @@ Testing is organised at two levels: an automated unit and integration suite
 | `test_recon.py` | Reconnaissance (Nmap, WhatWeb) | 11 |
 | `test_vapt.py` | VAPT (Nuclei, security headers) | 12 |
 | `test_correlate.py` | Finding-to-CVE correlation | 9 |
-| `test_risk.py` | S0–S3 timeline & risk score | 14 |
+| `test_risk.py` | S0-S3 timeline & risk score | 14 |
 | `test_nvd_client.py` | NVD collector | 15 |
 | `test_kev_client.py` | CISA KEV collector | 9 |
 | `test_epss_client.py` | EPSS collector | 9 |
@@ -82,7 +82,7 @@ Testing is organised at two levels: an automated unit and integration suite
 
 Each test method and what it verifies. Test names are verbatim so each row traces to the source.
 
-### test_scope.py — Scope guard (security control) — 8 tests
+### test_scope.py - Scope guard (security control) - 8 tests
 
 | Test | What it verifies |
 |---|---|
@@ -95,7 +95,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_public_lab_network_rejected` | A public range mistakenly set as the lab is rejected. |
 | `test_check_host_rejects_network` | A network passed where a single host is expected is rejected. |
 
-### test_recon.py — Reconnaissance (Nmap, WhatWeb) — 11 tests
+### test_recon.py - Reconnaissance (Nmap, WhatWeb) - 11 tests
 
 | Test | What it verifies |
 |---|---|
@@ -111,7 +111,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_nmap_failure_marks_scan_failed` | An Nmap failure marks the scan as failed. |
 | `test_whatweb_skipped_option` | WhatWeb can be skipped via an option. |
 
-### test_vapt.py — VAPT (Nuclei, security headers) — 12 tests
+### test_vapt.py - VAPT (Nuclei, security headers) - 12 tests
 
 | Test | What it verifies |
 |---|---|
@@ -128,7 +128,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_unknown_scan` | An unknown scan id is handled gracefully. |
 | `test_nuclei_failure_raises` | A Nuclei failure raises rather than passing silently. |
 
-### test_correlate.py — Finding-to-CVE correlation — 9 tests
+### test_correlate.py - Finding-to-CVE correlation - 9 tests
 
 | Test | What it verifies |
 |---|---|
@@ -142,12 +142,12 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_unfinished_scan_refused` | Correlating an unfinished scan is refused. |
 | `test_unknown_scan` | An unknown scan id is handled. |
 
-### test_risk.py — S0–S3 timeline & risk score — 14 tests
+### test_risk.py - S0-S3 timeline & risk score - 14 tests
 
 | Test | What it verifies |
 |---|---|
 | `test_only_published_is_s0` | A CVE that is only published maps to stage S0. |
-| `test_all_stages` | Stages S0–S3 are assigned correctly across evidence. |
+| `test_all_stages` | Stages S0-S3 are assigned correctly across evidence. |
 | `test_kev_without_public_exploit_is_s2` | A CVE in KEV without a public exploit maps to S2. |
 | `test_metasploit_date_is_fallback` | The Metasploit date is used as a fallback timeline date. |
 | `test_exploitdb_date_preferred_over_metasploit` | The Exploit-DB date is preferred over the Metasploit date. |
@@ -161,7 +161,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_bands` | Score-to-band thresholds are correct. |
 | `test_rebuild_writes_one_row_per_cve` | A rebuild writes exactly one analysis row per CVE. |
 
-### test_nvd_client.py — NVD collector — 15 tests
+### test_nvd_client.py - NVD collector - 15 tests
 
 | Test | What it verifies |
 |---|---|
@@ -181,7 +181,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_missing_kev_ids` | KEV CVEs missing from the local store are found. |
 | `test_sync_ids_saves` | Fetch-by-id results are saved. |
 
-### test_kev_client.py — CISA KEV collector — 9 tests
+### test_kev_client.py - CISA KEV collector - 9 tests
 
 | Test | What it verifies |
 |---|---|
@@ -195,7 +195,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_retries_network_error` | A network error is retried. |
 | `test_gives_up_after_max_retries` | The client gives up after the maximum retries. |
 
-### test_epss_client.py — EPSS collector — 9 tests
+### test_epss_client.py - EPSS collector - 9 tests
 
 | Test | What it verifies |
 |---|---|
@@ -209,7 +209,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_retries_then_succeeds` | A transient failure is retried then succeeds. |
 | `test_gives_up_after_max_retries` | The client gives up after the maximum retries. |
 
-### test_exploit_client.py — Exploit evidence (Exploit-DB, Metasploit) — 7 tests
+### test_exploit_client.py - Exploit evidence (Exploit-DB, Metasploit) - 7 tests
 
 | Test | What it verifies |
 |---|---|
@@ -221,7 +221,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_resync_does_not_duplicate` | A re-sync does not duplicate rows. |
 | `test_missing_source_keeps_old_rows` | A missing source keeps previously stored rows. |
 
-### test_app.py — Flask dashboard & bind guard — 14 tests
+### test_app.py - Flask dashboard & bind guard - 14 tests
 
 | Test | What it verifies |
 |---|---|
@@ -240,7 +240,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_outside_lab_refused` | Binding to an address outside the lab is refused. |
 | `test_no_lab_configured_refuses_non_loopback` | With no lab set, only loopback binding is allowed. |
 
-### test_db.py — Database layer — 3 tests
+### test_db.py - Database layer - 3 tests
 
 | Test | What it verifies |
 |---|---|
@@ -248,7 +248,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_init_db_twice_does_not_crash` | `init_db` is idempotent (safe to run twice). |
 | `test_rows_readable_by_column_name` | Rows are accessible by column name (`sqlite3.Row`). |
 
-### test_config.py — Configuration — 4 tests
+### test_config.py - Configuration - 4 tests
 
 | Test | What it verifies |
 |---|---|
@@ -257,7 +257,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_delay_with_and_without_key` | The API delay differs with and without an NVD API key. |
 | `test_max_window_days_is_120` | The NVD query window is capped at 120 days. |
 
-### test_report.py — PDF assessment report — 11 tests
+### test_report.py - PDF assessment report - 11 tests
 
 | Test | What it verifies |
 |---|---|
@@ -273,7 +273,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_report_pdf_unknown_scan_404` | An unknown scan id returns HTTP 404. |
 | `test_report_page_has_download_link` | The report page shows a PDF download link. |
 
-### test_timeline_analytics.py — Exploitation time-gap analysis (Feature 1) — 10 tests
+### test_timeline_analytics.py - Exploitation time-gap analysis (Feature 1) - 10 tests
 
 | Test | What it verifies |
 |---|---|
@@ -288,7 +288,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_summary_stats_and_examples` | Summary statistics (count/median/mean/min/max) and examples are correct. |
 | `test_empty_bucket_reports_no_data` | An interval with no data reports "no data", not a zero. |
 
-### test_epss_history.py — Historical EPSS monitoring (Feature 2) — 12 tests
+### test_epss_history.py - Historical EPSS monitoring (Feature 2) - 12 tests
 
 | Test | What it verifies |
 |---|---|
@@ -305,7 +305,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_invalid_json_raises` | An invalid API response raises. |
 | `test_backfill_skips_failing_cve` | A failing CVE is skipped during backfill, not faked. |
 
-### test_remediation.py — Remediation management (Feature 3) — 12 tests
+### test_remediation.py - Remediation management (Feature 3) - 12 tests
 
 | Test | What it verifies |
 |---|---|
@@ -322,11 +322,11 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_refs_do_not_fabricate_patch_versions` | No specific patch version is fabricated. |
 | `test_refs_without_kev` | A non-KEV CVE still returns NVD references. |
 
-### test_assets.py — Asset inventory (Feature 4) — 8 tests
+### test_assets.py - Asset inventory (Feature 4) - 8 tests
 
 | Test | What it verifies |
 |---|---|
-| `test_level_names_resolve` | Named criticality/exposure levels resolve to 0–100 values. |
+| `test_level_names_resolve` | Named criticality/exposure levels resolve to 0-100 values. |
 | `test_out_of_range_rejected` | Out-of-range values are rejected. |
 | `test_unknown_level_rejected` | An unknown level name is rejected. |
 | `test_upsert_creates_and_updates` | Upsert creates an asset and updates it without losing fields. |
@@ -335,12 +335,12 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_discover_from_scan_creates_unreviewed_stubs` | Discovery creates unreviewed asset stubs from a scan. |
 | `test_discover_preserves_reviewed_values` | Discovery never overwrites analyst-reviewed values. |
 
-### test_asset_risk.py — Asset-aware risk scoring (Feature 4) — 10 tests
+### test_asset_risk.py - Asset-aware risk scoring (Feature 4) - 10 tests
 
 | Test | What it verifies |
 |---|---|
 | `test_spec_example` | The worked example (85/100/90/80 → 87.5) is reproduced exactly. |
-| `test_boundaries_stay_in_range` | The contextual score stays within 0–100 at the boundaries. |
+| `test_boundaries_stay_in_range` | The contextual score stays within 0-100 at the boundaries. |
 | `test_missing_global_risk_treated_as_zero` | A missing global risk is treated as 0, not skipped. |
 | `test_components_sum_to_score` | The factor contributions sum to the final score. |
 | `test_weights_sum_to_one` | The configured contextual weights sum to 1.0. |
@@ -350,7 +350,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_rebuild_persists_one_row_per_match` | A rebuild persists one row per finding (no duplicates). |
 | `test_compare_returns_deltas` | The comparison returns global-to-contextual deltas. |
 
-### test_benchmark.py — Ranking benchmark — 4 tests
+### test_benchmark.py - Ranking benchmark - 4 tests
 
 | Test | What it verifies |
 |---|---|
@@ -359,7 +359,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_compare_reports_agreement_metrics` | Overlap and Spearman agreement metrics are reported. |
 | `test_spearman_none_when_too_few` | Spearman is `None` when there are too few items. |
 
-### test_dashboard_features.py — Dashboard views for the new features — 8 tests
+### test_dashboard_features.py - Dashboard views for the new features - 8 tests
 
 | Test | What it verifies |
 |---|---|
@@ -380,7 +380,7 @@ against the authorised lab target, Metasploitable 2, over the isolated host-only
 | Measure | Scan 2 | Scan 3 |
 |---|---|---|
 | Open services (Nmap) | 23 | 23 |
-| Web fingerprints (WhatWeb) | — | 15 |
+| Web fingerprints (WhatWeb) | - | 15 |
 | VAPT findings | 38 | 38 |
 | Correlated CVEs | 580 | 602 |
 | Confirmed (Nuclei-verified) | 3 | 2 |
@@ -391,7 +391,7 @@ Scan 3 confirmed **CVE-2012-1823** (PHP-CGI remote code execution, port 80) and
 Scan 3 reported two confirmed CVEs against scan 2's three. The difference is the vsftpd
 backdoor, **CVE-2011-2523**, on port 6200: that backdoor port is stateful and only opens
 once the FTP banner is tripped, so it was not listening at scan time. This is expected
-behaviour and illustrates an important property of the tool — a "confirmed" result is
+behaviour and illustrates an important property of the tool - a "confirmed" result is
 evidence captured at the moment of the scan, not a permanent property of the target.
 
 ## 8. Conclusion
@@ -401,7 +401,7 @@ timeline, reconnaissance, VAPT, correlation and the Flask dashboard, together wi
 five advanced features (time-gap analysis, historical EPSS monitoring, remediation
 management, asset-aware risk scoring and the ranking benchmark) and the safety controls
 that confine scanning to the authorised lab. The new tests specifically verify the
-honesty rules — missing dates reported as "Unknown" not 0, EPSS values never invented,
+honesty rules - missing dates reported as "Unknown" not 0, EPSS values never invented,
 no patch versions fabricated, and findings never auto-resolved. The pipeline has also
 been verified live against Metasploitable 2. On the evidence of both the automated suite
 and the live runs, VulnChronix behaves correctly and safely for its intended use.

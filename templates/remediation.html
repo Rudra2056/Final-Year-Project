@@ -11,7 +11,7 @@
 </div>
 
 <div class="note" style="margin-bottom:16px">
-  A finding is never auto-resolved because a later scan did not see it — resolution is an explicit,
+  A finding is never auto-resolved because a later scan did not see it - resolution is an explicit,
   recorded action. Manage items with <span class="mono">python remediation.py status &lt;CVE&gt; &lt;host&gt; &lt;port&gt; "Resolved"</span>.
 </div>
 
@@ -39,11 +39,11 @@
     <tbody>
       {% for r in items %}
       <tr>
-        <td><span class="pri {{ {'P1':'critical','P2':'high','P3':'medium','P4':'low'}.get(r.priority,'low') }}">{{ r.priority or '—' }}</span></td>
+        <td><span class="pri {{ {'P1':'critical','P2':'high','P3':'medium','P4':'low'}.get(r.priority,'low') }}">{{ r.priority or '-' }}</span></td>
         <td>{{ r.status }}</td>
         <td>{{ cve_link(r.cve_id) }}</td>
         <td class="mono">{{ r.host }}{% if r.port %}:{{ r.port }}{% endif %}</td>
-        <td class="dim">{{ r.assignee or '—' }}</td>
+        <td class="dim">{{ r.assignee or '-' }}</td>
         <td class="mono dim">{{ (r.updated_at or '')[:16].replace('T',' ') }}</td>
       </tr>
       {% endfor %}

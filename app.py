@@ -381,7 +381,7 @@ def create_app(db_path=None):
         return ("critical" if cvss >= 9 else "high" if cvss >= 7
                 else "medium" if cvss >= 4 else "low")
 
-    # Our S0–S3 meanings (kept from the tested model, not the mockup's relabelling).
+    # Our S0-S3 meanings (kept from the tested model, not the mockup's relabelling).
     STAGES = [
         {"n": 0, "name": "Disclosed", "evidence": "NVD record"},
         {"n": 1, "name": "Public exploit", "evidence": "Exploit-DB / Metasploit"},

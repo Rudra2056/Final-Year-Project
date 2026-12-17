@@ -13,7 +13,7 @@
 <div class="page-head">
   <div class="titles">
     <h1>Overview</h1>
-    <div class="sub">Last sync {{ last_sync[:16].replace('T', ' ') if last_sync else '—' }} · NVD, CISA KEV, FIRST EPSS, Exploit-DB</div>
+    <div class="sub">Last sync {{ last_sync[:16].replace('T', ' ') if last_sync else '-' }} · NVD, CISA KEV, FIRST EPSS, Exploit-DB</div>
   </div>
   <form class="search" action="{{ url_for('cve_list') }}">
     <input name="q" placeholder="Search CVE ID or text">
@@ -74,10 +74,10 @@
         {% set p = priority.get(r['risk_band'], ('P4','low')) %}
         <tr>
           <td><a class="link mono" href="{{ url_for('cve_detail', cve_id=r['cve_id']) }}">{{ r['cve_id'] }}</a></td>
-          <td class="num">{{ '%.1f'|format(r['cvss_score']) if r['cvss_score'] is not none else '—' }}</td>
+          <td class="num">{{ '%.1f'|format(r['cvss_score']) if r['cvss_score'] is not none else '-' }}</td>
           <td><span class="stage s{{ r['current_stage'] }}">S{{ r['current_stage'] }}</span></td>
           <td class="dim">{{ 'Listed' if r['s2_date'] else 'No' }}</td>
-          <td class="r num">{{ '%.2f'|format(r['epss']) if r['epss'] is not none else '—' }}</td>
+          <td class="r num">{{ '%.2f'|format(r['epss']) if r['epss'] is not none else '-' }}</td>
           <td class="r strong num">{{ '%.1f'|format(r['risk_score']) }}</td>
           <td><span class="pri {{ p[1] }}">{{ p[0] }}</span></td>
         </tr>

@@ -6,7 +6,7 @@
 <div class="page-head">
   <div class="titles">
     <h1>Ranking benchmark</h1>
-    <div class="sub">CVSS-only vs VulnChronix risk vs asset-aware — how much the orderings agree</div>
+    <div class="sub">CVSS-only vs VulnChronix risk vs asset-aware - how much the orderings agree</div>
   </div>
 </div>
 
@@ -16,9 +16,9 @@
 
 <div class="tiles">
   <div class="tile"><div class="k">Matches ranked</div><div class="v num">{{ result.count }}</div><div class="foot">scan #{{ result.scan_id }}</div></div>
-  <div class="tile"><div class="k">CVSS vs VulnChronix</div><div class="v num">{{ result.spearman.cvss_vs_global if result.spearman.cvss_vs_global is not none else '—' }}</div><div class="foot">Spearman rank corr.</div></div>
-  <div class="tile"><div class="k">Top-{{ result.top_n }} overlap</div><div class="v num">{{ (result.overlap.cvss_vs_global * 100)|int if result.overlap.cvss_vs_global is not none else '—' }}%</div><div class="foot">CVSS ∩ VulnChronix</div></div>
-  <div class="tile"><div class="k">Global vs contextual</div><div class="v num">{{ result.spearman.global_vs_contextual if result.spearman.global_vs_contextual is not none else '—' }}</div><div class="foot">Spearman rank corr.</div></div>
+  <div class="tile"><div class="k">CVSS vs VulnChronix</div><div class="v num">{{ result.spearman.cvss_vs_global if result.spearman.cvss_vs_global is not none else '-' }}</div><div class="foot">Spearman rank corr.</div></div>
+  <div class="tile"><div class="k">Top-{{ result.top_n }} overlap</div><div class="v num">{{ (result.overlap.cvss_vs_global * 100)|int if result.overlap.cvss_vs_global is not none else '-' }}%</div><div class="foot">CVSS ∩ VulnChronix</div></div>
+  <div class="tile"><div class="k">Global vs contextual</div><div class="v num">{{ result.spearman.global_vs_contextual if result.spearman.global_vs_contextual is not none else '-' }}</div><div class="foot">Spearman rank corr.</div></div>
 </div>
 
 <div class="card" style="margin-bottom:16px">
@@ -42,7 +42,7 @@
 </div>
 
 <div class="note">
-  Agreement only — no ranking is claimed superior. A Spearman value near 1 means two orderings agree;
+  Agreement only - no ranking is claimed superior. A Spearman value near 1 means two orderings agree;
   a low or negative value means they disagree. CVSS-only tends to rank old maximal-CVSS CVEs top, while
   VulnChronix lifts those with real exploit/KEV evidence. Validate against manually verified lab findings
   before drawing conclusions (see docs). Weights are initial heuristics in <span class="mono">config.py</span>.
