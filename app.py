@@ -135,25 +135,31 @@ def create_app(db_path=None):
                 LEFT JOIN epss ep USING (cve_id) {where_sql}
                 ORDER BY a.risk_score DESC, a.cve_id LIMIT ? OFFSET ?""",
             params + [PAGE_SIZE, (page - 1) * PAGE_SIZE]).fetchall()
-        # Reference panels (whole corpus, not the filtered view).
-        grand = conn.execute("SELECT COUNT(*) FROM cve_analysis").fetchone()[0]
+        # Reference panels (whole corpus, not the filtered view). One pass over
+        # cve_analysis joined to epss instead of a separate full count per panel.
+        agg = conn.execute(
+            """SELECT COUNT(*) AS all_n,
+                      SUM(a.s2_date IS NOT NULL) AS kev,
+                      SUM(a.risk_band = 'CRITICAL') AS p1,
+                      SUM(ep.epss >= 0.5) AS epss_hi,
+                      SUM(ep.epss < 0.01) AS b1,
+                      SUM(ep.epss >= 0.01 AND ep.epss < 0.1) AS b2,
+                      SUM(ep.epss >= 0.1 AND ep.epss < 0.5) AS b3,
+                      SUM(ep.epss >= 0.5 AND ep.epss < 0.9) AS b4,
+                      SUM(ep.epss >= 0.9) AS b5
+               FROM cve_analysis a LEFT JOIN epss ep USING (cve_id)""").fetchone()
         facets = {
-            "all": grand,
-            "kev": conn.execute("SELECT COUNT(*) FROM cve_analysis WHERE s2_date IS NOT NULL").fetchone()[0],
-            "p1": conn.execute("SELECT COUNT(*) FROM cve_analysis WHERE risk_band='CRITICAL'").fetchone()[0],
+            "all": agg["all_n"],
+            "kev": agg["kev"] or 0,
+            "p1": agg["p1"] or 0,
             "exploit": conn.execute(
-                "SELECT COUNT(DISTINCT cve_id) FROM exploits WHERE cve_id IN (SELECT cve_id FROM cve_analysis)").fetchone()[0],
-            "epss": conn.execute(
-                "SELECT COUNT(*) FROM epss WHERE epss >= 0.5 AND cve_id IN (SELECT cve_id FROM cve_analysis)").fetchone()[0],
+                """SELECT COUNT(*) FROM cve_analysis a
+                   WHERE EXISTS (SELECT 1 FROM exploits e WHERE e.cve_id = a.cve_id)""").fetchone()[0],
+            "epss": agg["epss_hi"] or 0,
         }
-        buckets = [("Below 0.01", 0, 0.01), ("0.01 to 0.1", 0.01, 0.1), ("0.1 to 0.5", 0.1, 0.5),
-                   ("0.5 to 0.9", 0.5, 0.9), ("0.9 and above", 0.9, 1.01)]
-        epss_dist = []
-        for label, lo, hi in buckets:
-            n = conn.execute(
-                "SELECT COUNT(*) FROM epss WHERE epss >= ? AND epss < ? AND cve_id IN (SELECT cve_id FROM cve_analysis)",
-                (lo, hi)).fetchone()[0]
-            epss_dist.append({"label": label, "n": n})
+        epss_dist = [{"label": label, "n": agg[key] or 0} for label, key in (
+            ("Below 0.01", "b1"), ("0.01 to 0.1", "b2"), ("0.1 to 0.5", "b3"),
+            ("0.5 to 0.9", "b4"), ("0.9 and above", "b5"))]
         rules = [
             ("Severity", "CVSS / 10 * 40, default 20 if missing", "0 to 40"),
             ("EPSS", "probability * 20", "0 to 20"),
