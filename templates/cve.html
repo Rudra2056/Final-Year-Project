@@ -120,13 +120,17 @@
       <div class="card-head"><h2>Weakness and OWASP</h2><span class="meta">MITRE CWE</span></div>
       <div class="breakdown">
         {% for o in extra.owasp %}
-        <div class="row"><div class="lab"><a class="link" href="{{ url_for('cve_list', owasp=o.code) }}">OWASP {{ o.code }}:{{ o.edition }}</a>
-          <div class="dim small">{{ o.name }}{% for v in o.via if v.through_parent %} · via parent CWE-{{ v.through_parent }}{% endfor %}</div></div></div>
+        <div class="row"><div class="lab"><div>
+          <a class="link" href="{{ url_for('cve_list', owasp=o.code) }}">OWASP {{ o.code }}:{{ o.edition }}</a>
+          <div class="dim small">{{ o.name }}{% for v in o.via if v.through_parent %} · via parent CWE-{{ v.through_parent }}{% endfor %}</div>
+        </div></div></div>
         {% endfor %}
         {% for w in extra.weaknesses %}
-        <div class="row"><div class="lab"><a class="link mono" href="https://cwe.mitre.org/data/definitions/{{ w.cwe_id }}.html" target="_blank" rel="noopener noreferrer">CWE-{{ w.cwe_id }}</a>
-          <div class="dim small">{{ w.name or 'not in the MITRE catalogue yet' }}</div></div>
-          <div class="n dim small">{{ w.sources|join(', ') }}</div></div>
+        <div class="row"><div class="lab"><div>
+          <a class="link mono" href="https://cwe.mitre.org/data/definitions/{{ w.cwe_id }}.html" target="_blank" rel="noopener noreferrer">CWE-{{ w.cwe_id }}</a>
+          <div class="small">{{ w.name or 'not in the MITRE catalogue yet' }}</div>
+          <div class="dim small">listed by {{ w.sources|join(', ') }}</div>
+        </div></div></div>
         {% endfor %}
       </div>
     </div>
@@ -137,9 +141,11 @@
       <div class="card-head"><h2>Attack patterns</h2><span class="meta">MITRE CAPEC</span></div>
       <div class="breakdown">
         {% for p in extra.attack_patterns %}
-        <div class="row"><div class="lab"><a class="link mono" href="https://capec.mitre.org/data/definitions/{{ p.capec_id }}.html" target="_blank" rel="noopener noreferrer">CAPEC-{{ p.capec_id }}</a>
-          <div class="dim small">{{ p.name }}</div></div>
-          <div class="n small">{{ p.severity or '' }}</div></div>
+        <div class="row"><div class="lab"><div>
+          <a class="link mono" href="https://capec.mitre.org/data/definitions/{{ p.capec_id }}.html" target="_blank" rel="noopener noreferrer">CAPEC-{{ p.capec_id }}</a>
+          <div class="small">{{ p.name }}</div>
+          {% if p.severity %}<div class="dim small">typical severity {{ p.severity }}</div>{% endif %}
+        </div></div></div>
         {% endfor %}
       </div>
     </div>
