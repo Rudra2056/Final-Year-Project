@@ -1,4 +1,4 @@
-# VulnChronix — Advanced Features
+# VulnChronix - Advanced Features
 
 This document covers the five capabilities added on top of the core intelligence,
 timeline, risk and correlation engine: exploitation time-gap analysis, historical
@@ -22,9 +22,9 @@ dropped; existing rows are preserved. SQL is parameterised throughout.
 
 ---
 
-## Feature 1 — Exploitation time-gap analysis (`timeline_analytics.py`)
+## Feature 1 - Exploitation time-gap analysis (`timeline_analytics.py`)
 
-Builds on the existing S0–S3 timeline and measures the days between stages:
+Builds on the existing S0-S3 timeline and measures the days between stages:
 
 - **Publication → public exploit evidence** (S0 → S1)
 - **Publication → KEV listing** (S0 → S2)
@@ -36,11 +36,11 @@ Rules followed:
 - **Same-day** events are 0; **pre-publication** exploit evidence is a negative gap
   and flagged ("evidence predates publication").
 - Each event stores its **source and date**.
-- The CISA KEV date is the date CISA *added* the CVE — it is **not** treated as the
+- The CISA KEV date is the date CISA *added* the CVE - it is **not** treated as the
   true first-exploitation date.
 - S3 (ransomware) is a flag only; **no ransomware date is invented**.
 
-Dashboard: `/analytics/timeline` — summary tiles, per-interval statistics
+Dashboard: `/analytics/timeline` - summary tiles, per-interval statistics
 (count / median / mean / min / max, Unknowns excluded), and the fastest-exploited CVEs.
 
 ```bash
@@ -49,7 +49,7 @@ python timeline_analytics.py --cve CVE-2011-2523
 
 ---
 
-## Feature 2 — Historical EPSS monitoring (`epss_history.py`)
+## Feature 2 - Historical EPSS monitoring (`epss_history.py`)
 
 Stores EPSS scores over time so trends can be computed.
 
@@ -65,33 +65,33 @@ Stores EPSS scores over time so trends can be computed.
 **EPSS is the probability of exploitation _activity_ in the next 30 days. It does
 not confirm that a specific asset is vulnerable.** The dashboard repeats this.
 
-Dashboard: `/analytics/epss` — history counts, a per-CVE trend lookup, and the
+Dashboard: `/analytics/epss` - history counts, a per-CVE trend lookup, and the
 largest 30-day risers.
 
 Config (`config.py`): `EPSS_TREND_WINDOWS`, `EPSS_STABLE_BAND`, `EPSS_ALERT_DELTA`,
 the API URL/timeout/retry settings, and `EPSS_RISING_WINDOWS` / `EPSS_RISING_DEFAULT`
-— the day-windows offered by the dashboard's risers view (a short window such as 2
+- the day-windows offered by the dashboard's risers view (a short window such as 2
 shows movement while only a couple of snapshots exist; longer windows need snapshots
 spanning that many days). The window is also selectable per request (`?window=`).
 
 ---
 
-## Feature 3 — Remediation management (`remediation.py`)
+## Feature 3 - Remediation management (`remediation.py`)
 
 An analyst-driven workflow. The dashboard only displays it; all writes are CLI.
 
 - Statuses (configurable in `config.py`): **Open, Under review, In progress,
   Mitigated, Resolved, Risk accepted**.
-- `priority_for(risk, confidence)` maps the global risk band to **P1–P4** and drops
+- `priority_for(risk, confidence)` maps the global risk band to **P1-P4** and drops
   one level for a low-confidence ("possible") correlation.
-- Every status change is written to `remediation_history` with a timestamp — a full
+- Every status change is written to `remediation_history` with a timestamp - a full
   audit trail.
 - **A finding is never auto-resolved** because a later scan did not see it.
   Resolution is always an explicit, recorded action.
 - `advisory_refs(cve_id)` returns links to the **NVD** entry, the **CISA KEV**
   required action, and public exploit references, plus a vendor-advisory pointer.
   It **distinguishes verified/authoritative sources from general guidance and never
-  fabricates a patch version** — it defers the exact fix to the vendor.
+  fabricates a patch version** - it defers the exact fix to the vendor.
 - Nothing is ever auto-installed and no target is modified.
 
 ```bash
@@ -100,11 +100,11 @@ python remediation.py status CVE-2011-2523 192.168.56.101 21 "Resolved"
 python remediation.py refs CVE-2011-2523
 ```
 
-Dashboard: `/remediation` — status filter, priority, and per-item detail.
+Dashboard: `/remediation` - status filter, priority, and per-item detail.
 
 ---
 
-## Feature 4 — Asset-aware (contextual) risk scoring (`assets.py`, `asset_risk.py`)
+## Feature 4 - Asset-aware (contextual) risk scoring (`assets.py`, `asset_risk.py`)
 
 The **global CVE risk score is left unchanged**. A separate contextual score adds
 asset context:
@@ -116,7 +116,7 @@ Contextual = (Global CVE Risk × 0.60)
            + (Asset Criticality × 0.10)
 ```
 
-All four inputs are normalised to 0–100 and the result is clamped to 0–100.
+All four inputs are normalised to 0-100 and the result is clamped to 0-100.
 Example: global 85, exposure 100, confidence 90, criticality 80 → **87.5**.
 
 - Weights live in `config.py` (`CONTEXTUAL_RISK_WEIGHTS`) and are documented as
@@ -136,7 +136,7 @@ python assets.py set 192.168.56.101 --criticality high --exposure internet
 python asset_risk.py 1 --compare
 ```
 
-Dashboard: `/assets` and `/assets/<ip>` — inventory, weights, services, and the
+Dashboard: `/assets` and `/assets/<ip>` - inventory, weights, services, and the
 per-finding global-vs-contextual breakdown.
 
 ---
@@ -145,12 +145,12 @@ per-finding global-vs-contextual breakdown.
 
 Compares three ways of ranking a scan's findings:
 
-1. **CVSS-only** — NVD base score.
-2. **VulnChronix risk** — the explainable global 0–100 score.
-3. **Asset-aware** — contextual score.
+1. **CVSS-only** - NVD base score.
+2. **VulnChronix risk** - the explainable global 0-100 score.
+3. **Asset-aware** - contextual score.
 
 It reports **top-N overlap** and **Spearman rank correlation** between the schemes.
-It makes **no claim that one ranking is superior** — that requires evaluation against
+It makes **no claim that one ranking is superior** - that requires evaluation against
 manually verified lab findings. On the live Metasploitable 2 scan the top-10 overlap
 between CVSS-only and VulnChronix is 0%: CVSS-only surfaces old maximal-CVSS CVEs,
 while VulnChronix surfaces those with real exploit/KEV evidence.
@@ -177,7 +177,7 @@ Dashboard: `/benchmark`.
   evaluation (precision/recall against verified exploitability) is future work.
 - **Single intelligence pipeline.** CVE data is pulled from NVD, with KEV, EPSS and
   exploit sources layered on. A planned extension is to add
-  [OpenCVE](https://www.opencve.io) — an open-source CVE monitoring/alerting platform
-  — as a further source, so VulnChronix can consume its change notifications and
+  [OpenCVE](https://www.opencve.io) - an open-source CVE monitoring/alerting platform
+  - as a further source, so VulnChronix can consume its change notifications and
   vendor/product subscriptions instead of polling NVD alone. This is a documented idea,
   not yet implemented.

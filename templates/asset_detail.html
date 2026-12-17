@@ -40,8 +40,8 @@
     <thead><tr><th>Port</th><th>Service</th><th>Product</th><th>Version</th></tr></thead>
     <tbody>
       {% for s in services %}
-      <tr><td class="mono">{{ s.port }}/{{ s.protocol }}</td><td>{{ s.service or '—' }}</td>
-          <td>{{ s.product or '—' }}</td><td class="mono dim">{{ s.version or '' }}</td></tr>
+      <tr><td class="mono">{{ s.port }}/{{ s.protocol }}</td><td>{{ s.service or '-' }}</td>
+          <td>{{ s.product or '-' }}</td><td class="mono dim">{{ s.version or '' }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -60,9 +60,9 @@
         <td>{{ cve_link(r.cve_id) }}</td>
         <td class="mono dim">{{ r.port }}</td>
         <td><span class="conf">{{ r.confidence_label }}</span></td>
-        <td class="num dim">{{ '%.0f'|format(r.global_risk) if r.global_risk is not none else '—' }}</td>
+        <td class="num dim">{{ '%.0f'|format(r.global_risk) if r.global_risk is not none else '-' }}</td>
         <td class="num">{{ r.contextual_score }}</td>
-        <td class="num {{ 'crit-up' if r.delta and r.delta > 0 }}">{{ '%+.1f'|format(r.delta) if r.delta is not none else '—' }}</td>
+        <td class="num {{ 'crit-up' if r.delta and r.delta > 0 }}">{{ '%+.1f'|format(r.delta) if r.delta is not none else '-' }}</td>
       </tr>
       {% endfor %}
     </tbody>

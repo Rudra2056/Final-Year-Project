@@ -27,7 +27,7 @@
     <div class="breakdown">
       <div class="row"><div class="lab dim">Target</div><div class="n mono">{{ scan.target }}</div></div>
       <div class="row"><div class="lab dim">Type</div><div class="n">Host-only lab network</div></div>
-      <div class="row"><div class="lab dim">Tools run</div><div class="n">{{ tools|join(', ') or '—' }}, Nmap, WhatWeb</div></div>
+      <div class="row"><div class="lab dim">Tools run</div><div class="n">{{ tools|join(', ') or '-' }}, Nmap, WhatWeb</div></div>
       <div class="row"><div class="lab dim">Not run</div><div class="n dim">OWASP ZAP (deferred)</div></div>
     </div>
   </div>
@@ -54,9 +54,9 @@
     {% for m in rows[:100] %}
       <tr>
         <td class="mono">{{ m.host }}:{{ m.port }}</td>
-        <td>{{ [m.product, m.version]|select|join(' ') or m.service or '—' }}</td>
+        <td>{{ [m.product, m.version]|select|join(' ') or m.service or '-' }}</td>
         <td>{{ cve_link(m.cve_id) }}</td>
-        <td class="r num dim">{{ '%.1f'|format(m.risk_score) if m.risk_score is not none else '—' }} × {{ factor[key] }}</td>
+        <td class="r num dim">{{ '%.1f'|format(m.risk_score) if m.risk_score is not none else '-' }} × {{ factor[key] }}</td>
         <td class="r strong num">{{ m.asset_score }}</td>
         <td>{{ pri(m.risk_band) }}</td>
         <td class="mono small dim">{{ m.evidence or m.method }}</td>

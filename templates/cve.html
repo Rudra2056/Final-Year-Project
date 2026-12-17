@@ -23,8 +23,8 @@
         {% for s in tl.stages %}
           <tr>
             <td style="width:52px">{{ stage(s.stage) }}</td>
-            <td class="mono dim" style="width:110px">{{ s.date or ('—' if s.reached else '') }}</td>
-            <td>{% if s.reached %}{{ s.name }}{% if s.source %} <span class="dim small">· {{ s.source }}</span>{% endif %}{% else %}<span class="muted">{{ s.name }} — not reached</span>{% endif %}</td>
+            <td class="mono dim" style="width:110px">{{ s.date or ('-' if s.reached else '') }}</td>
+            <td>{% if s.reached %}{{ s.name }}{% if s.source %} <span class="dim small">· {{ s.source }}</span>{% endif %}{% else %}<span class="muted">{{ s.name }} - not reached</span>{% endif %}</td>
           </tr>
         {% endfor %}
         </tbody>
@@ -41,7 +41,7 @@
         {% for e in exploits %}
           <tr><td class="dim">{{ e.source }}</td>
               <td><a class="link mono" href="{{ e.url }}" rel="noopener noreferrer" target="_blank">{{ e.ref }}</a></td>
-              <td>{{ e.title }}</td><td class="mono dim">{{ e.published or '—' }}</td>
+              <td>{{ e.title }}</td><td class="mono dim">{{ e.published or '-' }}</td>
               <td class="dim">{% if e.source == 'exploitdb' %}{{ 'verified' if e.verified else 'unverified' }}{% else %}rank {{ e.msf_rank }}{% endif %}</td></tr>
         {% endfor %}
         </tbody>
@@ -84,7 +84,7 @@
         <div class="n strong num">+{{ c.points }}</div>
       </div></div>
       {% endfor %}
-      <div class="note">EPSS {{ '%.3f'|format(facts.epss) if facts.epss is not none else '—' }}{% if facts.epss_percentile is not none %} · {{ '%.0f'|format(facts.epss_percentile * 100) }}th percentile{% endif %}</div>
+      <div class="note">EPSS {{ '%.3f'|format(facts.epss) if facts.epss is not none else '-' }}{% if facts.epss_percentile is not none %} · {{ '%.0f'|format(facts.epss_percentile * 100) }}th percentile{% endif %}</div>
     </div>
 
     {% if kev %}

@@ -29,8 +29,8 @@
         <tr>
           <td class="mono">{{ s.host }}</td>
           <td class="mono">{{ s.port }}/{{ s.protocol }}</td>
-          <td class="dim">{{ s.service or '—' }}</td>
-          <td>{{ [s.product, s.version]|select|join(' ') or '—' }}</td>
+          <td class="dim">{{ s.service or '-' }}</td>
+          <td>{{ [s.product, s.version]|select|join(' ') or '-' }}</td>
           <td class="mono small dim">{{ s.cpe or '' }}</td>
         </tr>
       {% else %}

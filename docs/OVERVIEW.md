@@ -1,6 +1,6 @@
-# VulnChronix — Project Overview
+# VulnChronix - Project Overview
 
-*What the project is and what it does — a plain-language overview.*
+*What the project is and what it does - a plain-language overview.*
 
 - **Author:** Rudra Bahadur Sunuwar
 - **Final year project**
@@ -18,13 +18,13 @@ Thousands of new software vulnerabilities (called CVEs) are published every mont
 security analyst cannot read them all, and a raw CVE list does not tell you which problems
 are being attacked in the real world or which ones are actually on your own systems.
 VulnChronix joins those two things together: it ranks vulnerabilities by real-world danger,
-and it checks a target to see which ones truly apply — so attention goes to what matters.
+and it checks a target to see which ones truly apply - so attention goes to what matters.
 
 ## What it does, step by step
 
 1. **Collects intelligence.** It downloads vulnerability data from trusted public sources and stores it in a local database.
 2. **Builds a timeline.** For each vulnerability it works out how far it has travelled from "just published" to "used in real attacks".
-3. **Scores the risk.** It gives each vulnerability a clear 0–100 score, and explains in plain words why it got that score.
+3. **Scores the risk.** It gives each vulnerability a clear 0-100 score, and explains in plain words why it got that score.
 4. **Scans the lab.** It runs security tools against a practice target to find the open services and weaknesses actually present.
 5. **Correlates and reports.** It matches what the scan found back to the known vulnerabilities and presents everything on a dashboard.
 
@@ -41,20 +41,20 @@ and it checks a target to see which ones truly apply — so attention goes to wh
 
 Two ideas work together.
 
-**The exploitation timeline (S0 to S3)** — how far a vulnerability has travelled:
+**The exploitation timeline (S0 to S3)** - how far a vulnerability has travelled:
 
 | Stage | Meaning |
 |---|---|
-| S0 — Published | The vulnerability is known and listed. |
-| S1 — Public exploit | A working exploit is publicly available. |
-| S2 — Exploited in the wild | It is listed as actively exploited (CISA KEV). |
-| S3 — Ransomware use | It is linked to ransomware campaigns. |
+| S0 - Published | The vulnerability is known and listed. |
+| S1 - Public exploit | A working exploit is publicly available. |
+| S2 - Exploited in the wild | It is listed as actively exploited (CISA KEV). |
+| S3 - Ransomware use | It is linked to ransomware campaigns. |
 
-**The risk score (0 to 100)** — a single number per vulnerability.
+**The risk score (0 to 100)** - a single number per vulnerability.
 
 The score combines the official severity (CVSS), the chance of exploitation (EPSS), whether
 a real exploit exists, whether it is being exploited in the wild, and whether ransomware uses
-it. The score falls into a band — **Critical, High, Medium or Low** — and every point is
+it. The score falls into a band - **Critical, High, Medium or Low** - and every point is
 explained, so an analyst can see exactly why something scored the way it did. A real-world
 signal such as "being exploited right now" can rightly outrank a higher textbook severity.
 
@@ -62,63 +62,63 @@ signal such as "being exploited right now" can rightly outrank a higher textbook
 
 Everything is shown on a clean, read-only web dashboard. The core sections are:
 
-- **Overview** — headline numbers and the most urgent vulnerabilities.
-- **Intelligence** — the full, filterable list of vulnerabilities with their scores.
-- **Reconnaissance** — the open ports, services and web technologies found on the target.
-- **VAPT** — the weaknesses found by the scanning tools.
-- **Assessment report** — the final picture: which vulnerabilities are confirmed, likely or unverified on the target. This report can also be exported as a PDF, from the dashboard or the command line.
+- **Overview** - headline numbers and the most urgent vulnerabilities.
+- **Intelligence** - the full, filterable list of vulnerabilities with their scores.
+- **Reconnaissance** - the open ports, services and web technologies found on the target.
+- **VAPT** - the weaknesses found by the scanning tools.
+- **Assessment report** - the final picture: which vulnerabilities are confirmed, likely or unverified on the target. This report can also be exported as a PDF, from the dashboard or the command line.
 
 An **Analytics** group adds five more views:
 
-- **Time-gap analysis** — how long vulnerabilities take to go from published, to having a public exploit, to being listed as exploited-in-the-wild.
-- **EPSS trends** — how the exploitation-probability of each vulnerability is changing over time, and which are rising fastest. The "biggest risers" window is selectable (2 / 7 / 14 / 30 days), so movement shows up as soon as a couple of daily snapshots exist.
-- **Assets & risk** — an inventory of the machines, and a second, context-aware risk score that weighs how exposed and important each machine is.
-- **Remediation** — the fix-management workflow: each finding's status, priority and links to the vendor's advisory. Analysts update it from the command line; the dashboard only displays it.
-- **Ranking benchmark** — a side-by-side comparison of ranking by raw CVSS, by VulnChronix's risk score, and by the context-aware score.
+- **Time-gap analysis** - how long vulnerabilities take to go from published, to having a public exploit, to being listed as exploited-in-the-wild.
+- **EPSS trends** - how the exploitation-probability of each vulnerability is changing over time, and which are rising fastest. The "biggest risers" window is selectable (2 / 7 / 14 / 30 days), so movement shows up as soon as a couple of daily snapshots exist.
+- **Assets & risk** - an inventory of the machines, and a second, context-aware risk score that weighs how exposed and important each machine is.
+- **Remediation** - the fix-management workflow: each finding's status, priority and links to the vendor's advisory. Analysts update it from the command line; the dashboard only displays it.
+- **Ranking benchmark** - a side-by-side comparison of ranking by raw CVSS, by VulnChronix's risk score, and by the context-aware score.
 
 ## The advanced features, in plain words
 
 On top of the core pipeline, five extra capabilities add depth. Here is what each one
 is and why it is useful.
 
-**1. Time-gap analysis — how fast a vulnerability becomes dangerous.**
+**1. Time-gap analysis - how fast a vulnerability becomes dangerous.**
 For every vulnerability it measures the number of days between key moments: from being
 published, to a public exploit appearing, to being listed as exploited in the wild. This
-answers a question defenders really care about — *how much warning do we usually get?*
+answers a question defenders really care about - *how much warning do we usually get?*
 Where a date is genuinely missing, it says "Unknown" rather than pretending the gap is
 zero, and it is careful not to treat the government listing date as the true "first
 attack" date, because that would overstate what we actually know.
 
-**2. EPSS trends — spotting vulnerabilities that are heating up.**
+**2. EPSS trends - spotting vulnerabilities that are heating up.**
 EPSS is a daily prediction of how likely a vulnerability is to be attacked in the next
 30 days. VulnChronix keeps a history of these daily scores instead of overwriting them,
-so it can show which vulnerabilities are *rising* fastest — an early-warning signal. It
+so it can show which vulnerabilities are *rising* fastest - an early-warning signal. It
 only ever stores the real published numbers; it never invents a score to fill a gap. (A
 plain reminder is shown on the page: EPSS is a probability of attack *activity*, not proof
 that your own machine is vulnerable.)
 
-**3. Asset-aware risk — the same vulnerability is not equally dangerous everywhere.**
+**3. Asset-aware risk - the same vulnerability is not equally dangerous everywhere.**
 The normal risk score rates the vulnerability itself. The asset-aware score adds *context*:
 how exposed the affected machine is (internet-facing vs. isolated), how important it is, and
-how sure we are the match is real. These are blended into a second 0–100 score — for example
-a vulnerability rated 85 on a fully-exposed, important machine lands around 87.5 — so a
+how sure we are the match is real. These are blended into a second 0-100 score - for example
+a vulnerability rated 85 on a fully-exposed, important machine lands around 87.5 - so a
 medium problem on a critical, exposed server can rightly rise above a high problem on a
 locked-down one. The original score is always kept too, and the weighting is described
 openly as a sensible starting point that still needs validation.
 
-**4. Remediation — tracking the fix, not just the problem.**
+**4. Remediation - tracking the fix, not just the problem.**
 Each finding can be given a status (Open, In progress, Resolved, and so on), a priority, and
 links to the vendor's official advisory, with a full history of changes. Two safety-minded
 rules matter here: a finding is **never** marked "fixed" just because a later scan didn't
 see it (that has to be a deliberate decision), and the tool never makes up a specific patch
-version — it points to the vendor instead. Analysts update this from the command line; the
+version - it points to the vendor instead. Analysts update this from the command line; the
 web dashboard only displays it, so it stays read-only.
 
-**5. Ranking benchmark — showing the approach actually helps.**
+**5. Ranking benchmark - showing the approach actually helps.**
 This puts three ways of ordering the same findings side by side: by the textbook severity
 score (CVSS) alone, by VulnChronix's risk score, and by the asset-aware score. It then
 measures how much they agree. On the real lab scan the top-10 lists from CVSS-alone and from
-VulnChronix barely overlap — CVSS alone pushes very old "maximum severity" entries to the
+VulnChronix barely overlap - CVSS alone pushes very old "maximum severity" entries to the
 top, while VulnChronix surfaces the ones with real exploit evidence. The benchmark is honest
 about its limits: it shows the rankings *differ*, not that one is proven better, which would
 need testing against confirmed real-world outcomes.
@@ -137,7 +137,7 @@ machine, on an isolated private network. A typical run found:
 
 A nice detail: the tool labels a vulnerability "confirmed" only when a tool actively proves
 it at the moment of the scan. One backdoor only opens after it is triggered, so it may be
-confirmed on one run and not the next — which correctly shows that "confirmed" means
+confirmed on one run and not the next - which correctly shows that "confirmed" means
 "proven at scan time", not "true forever".
 
 ## Built to be safe
@@ -161,10 +161,10 @@ Being clear about the limits is part of the work.
 
 **Limitations:**
 
-- **Banner-based matching can be wrong.** A match on a service's reported version can be a false positive (a patched service may still advertise an old version). This is exactly why a version match is never labelled "Confirmed", only "Likely" — the tool is built not to overclaim.
+- **Banner-based matching can be wrong.** A match on a service's reported version can be a false positive (a patched service may still advertise an old version). This is exactly why a version match is never labelled "Confirmed", only "Likely" - the tool is built not to overclaim.
 - **The score weights are a reasoned choice, not yet validated.** The way the signals are combined is transparent and explained, but the specific weights are a sensible starting point that could be tuned against real exploitation outcomes.
 - **Tested against one target.** Validation used Metasploitable 2 only, because the tool is deliberately locked to the owned lab. Broader testing would need more authorised targets.
-- **The timeline leans on CISA KEV.** Stages S2–S3 rely on the KEV list, which is authoritative but not exhaustive — so absence from KEV is not proof that something is safe. The other signals (EPSS, exploit existence) partly offset this.
+- **The timeline leans on CISA KEV.** Stages S2-S3 rely on the KEV list, which is authoritative but not exhaustive - so absence from KEV is not proof that something is safe. The other signals (EPSS, exploit existence) partly offset this.
 - **Collection is rate-limited without an API key.** Pulling data from NVD without an API key is throttled to roughly one request every six seconds.
 
 **Future work:**
@@ -179,5 +179,5 @@ Being clear about the limits is part of the work.
 ## The one-line summary
 
 > VulnChronix turns the flood of raw vulnerability data into a short, ranked, explained list
-> of what truly matters — and proves which of those problems are really present on a target —
+> of what truly matters - and proves which of those problems are really present on a target -
 > all in one safe, easy-to-read tool.

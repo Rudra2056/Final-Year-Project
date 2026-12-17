@@ -28,10 +28,10 @@
       {% for r in rows %}
         <tr>
           <td>{{ cve_link(r.cve_id) }}</td>
-          <td class="r num">{{ '%.1f'|format(r.cvss_score) if r.cvss_score is not none else '—' }}</td>
+          <td class="r num">{{ '%.1f'|format(r.cvss_score) if r.cvss_score is not none else '-' }}</td>
           <td>{{ stage(r.current_stage) }}</td>
           <td class="dim">{{ 'Listed' if r.s2_date else 'No' }}</td>
-          <td class="r num">{{ '%.2f'|format(r.epss) if r.epss is not none else '—' }}</td>
+          <td class="r num">{{ '%.2f'|format(r.epss) if r.epss is not none else '-' }}</td>
           <td class="r strong num">{{ '%.1f'|format(r.risk_score) }}</td>
           <td>{{ pri(r.risk_band) }}</td>
         </tr>
