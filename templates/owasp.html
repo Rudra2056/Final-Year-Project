@@ -38,7 +38,7 @@
         <td class="mono">{{ c.code }}</td>
         <td>
           {% if edition == default_edition %}<a class="link" href="{{ url_for('cve_list', owasp=c.code) }}">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}
-          <div class="bar" style="height:4px;margin-top:4px;background:var(--line,#e5e5e5)"><div style="height:4px;width:{{ (100 * c.total / max_total) if max_total else 0 }}%;background:var(--accent,#c2410c)"></div></div>
+          <div class="bar" style="height:4px;margin-top:4px;background:var(--raised)"><div style="height:4px;width:{{ (100 * c.total / max_total) if max_total else 0 }}%;background:var(--accent)"></div></div>
         </td>
         <td class="num">{{ '{:,}'.format(c.total) }}</td>
         <td class="num dim">{{ '{:,}'.format(c.direct) }}</td>
