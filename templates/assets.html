@@ -22,7 +22,7 @@
     <tbody>
       {% for a in assets %}
       <tr>
-        <td><a href="{{ url_for('asset_detail', ip=a.ip) }}" class="mono">{{ a.ip }}</a></td>
+        <td><a class="link mono" href="{{ url_for('asset_detail', ip=a.ip) }}">{{ a.ip }}</a></td>
         <td>{{ a.hostname or '-' }}</td>
         <td class="dim">{{ a.os or '-' }}</td>
         <td class="num">{{ a.criticality }}</td>
