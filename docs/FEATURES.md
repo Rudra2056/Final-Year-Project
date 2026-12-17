@@ -171,13 +171,14 @@ Dashboard: `/benchmark`.
   daily snapshots accrue; a single snapshot shows current values only.
 - **Asset criticality/exposure are analyst-supplied.** Auto-discovered assets use
   defaults until reviewed, which biases their contextual score toward the mean.
-- **Advisory links are pointers, not parsed patches.** VulnChronix deliberately does
-  not scrape or assert specific fixed versions; the analyst confirms the fix.
+- **Advisory links are pointers, not parsed patches.** The remediation module still
+  does not assert a fix on its own. Fixed versions published by GitHub Security
+  Advisories and OSV.dev are now shown on each CVE page (see
+  [SOURCES_AND_API.md](SOURCES_AND_API.md)), and the analyst confirms the fix.
 - **Benchmark is descriptive.** It measures agreement, not correctness; a proper
   evaluation (precision/recall against verified exploitability) is future work.
-- **Single intelligence pipeline.** CVE data is pulled from NVD, with KEV, EPSS and
-  exploit sources layered on. A planned extension is to add
-  [OpenCVE](https://www.opencve.io) - an open-source CVE monitoring/alerting platform
-  - as a further source, so VulnChronix can consume its change notifications and
-  vendor/product subscriptions instead of polling NVD alone. This is a documented idea,
-  not yet implemented.
+- **More sources (done).** MITRE CWE/CAPEC, the OWASP Top 10, GitHub Security
+  Advisories, OSV.dev and [OpenCVE](https://www.opencve.io) have since been added
+  through `collector.py`, with a read-only REST API. See
+  [SOURCES_AND_API.md](SOURCES_AND_API.md). Consuming OpenCVE's change notifications
+  and vendor/product subscriptions (instead of per-CVE lookups) remains future work.

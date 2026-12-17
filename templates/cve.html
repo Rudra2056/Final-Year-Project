@@ -64,6 +64,23 @@
       </table>
     </div>
     {% endif %}
+    {% if extra.advisories %}
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><h2>Fixed versions</h2><span class="meta">{{ extra.advisory_total }} from GitHub advisories and OSV.dev{% if extra.advisory_total > extra.advisories|length %} · first {{ extra.advisories|length }} shown{% endif %}</span></div>
+      <table>
+        <thead><tr><th>Package or product</th><th>Affected</th><th>Fixed in</th><th>Source</th></tr></thead>
+        <tbody>
+        {% for a in extra.advisories %}
+          <tr><td><span class="dim small">{{ a.ecosystem }}</span> <span class="mono">{{ a.package or '-' }}</span></td>
+              <td class="mono small">{{ a.vulnerable_range or '-' }}</td>
+              <td class="mono">{% if a.fixed_version %}<b>{{ a.fixed_version }}</b>{% else %}<span class="dim">no fix listed</span>{% endif %}</td>
+              <td class="small">{% if a.url %}<a class="link" href="{{ a.url }}" target="_blank" rel="noopener noreferrer">{{ a.advisory_id }} ↗</a>{% else %}{{ a.advisory_id }}{% endif %}
+                <div class="dim small">{{ 'GitHub' if a.source == 'ghsa' else 'OSV' }}</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
   </div>
 
   <div>
@@ -95,6 +112,47 @@
         <div class="row"><div class="lab dim">Added</div><div class="n mono">{{ kev.date_added }}</div></div>
         <div class="row"><div class="lab dim">Due date</div><div class="n mono">{{ kev.due_date }}</div></div>
         <div class="row"><div class="lab dim">Ransomware</div><div class="n">{{ 'Known' if kev.ransomware_use else 'Unknown' }}</div></div>
+      </div>
+    </div>
+    {% endif %}
+    {% if extra.weaknesses or extra.owasp %}
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><h2>Weakness and OWASP</h2><span class="meta">MITRE CWE</span></div>
+      <div class="breakdown">
+        {% for o in extra.owasp %}
+        <div class="row"><div class="lab"><a class="link" href="{{ url_for('cve_list', owasp=o.code) }}">OWASP {{ o.code }}:{{ o.edition }}</a>
+          <div class="dim small">{{ o.name }}{% for v in o.via if v.through_parent %} · via parent CWE-{{ v.through_parent }}{% endfor %}</div></div></div>
+        {% endfor %}
+        {% for w in extra.weaknesses %}
+        <div class="row"><div class="lab"><a class="link mono" href="https://cwe.mitre.org/data/definitions/{{ w.cwe_id }}.html" target="_blank" rel="noopener noreferrer">CWE-{{ w.cwe_id }}</a>
+          <div class="dim small">{{ w.name or 'not in the MITRE catalogue yet' }}</div></div>
+          <div class="n dim small">{{ w.sources|join(', ') }}</div></div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if extra.attack_patterns %}
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><h2>Attack patterns</h2><span class="meta">MITRE CAPEC</span></div>
+      <div class="breakdown">
+        {% for p in extra.attack_patterns %}
+        <div class="row"><div class="lab"><a class="link mono" href="https://capec.mitre.org/data/definitions/{{ p.capec_id }}.html" target="_blank" rel="noopener noreferrer">CAPEC-{{ p.capec_id }}</a>
+          <div class="dim small">{{ p.name }}</div></div>
+          <div class="n small">{{ p.severity or '' }}</div></div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if extra.opencve %}
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><h2>OpenCVE</h2><a class="link small" href="{{ extra.opencve.url }}" target="_blank" rel="noopener noreferrer">open ↗</a></div>
+      <div class="breakdown">
+        {% if extra.opencve.title %}<div class="row"><div class="lab">{{ extra.opencve.title }}</div></div>{% endif %}
+        <div class="row"><div class="lab dim">Vendors</div><div class="n small">{{ extra.opencve.vendors|join(', ') or '-' }}</div></div>
+        <div class="row"><div class="lab dim">Products</div><div class="n small">{{ extra.opencve.products[:6]|join(', ') or '-' }}{% if extra.opencve.products|length > 6 %} +{{ extra.opencve.products|length - 6 }}{% endif %}</div></div>
+        {% if extra.opencve.changes is not none %}<div class="row"><div class="lab dim">Recorded changes</div><div class="n num">{{ extra.opencve.changes }}</div></div>{% endif %}
       </div>
     </div>
     {% endif %}

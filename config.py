@@ -155,6 +155,57 @@ CPE_VENDOR_ALIASES = {
 }
 
 
+# ---- Multi-source intelligence ----
+# Every key and token is read from the environment, never written in code.
+# Network settings shared by the new sources.
+SOURCE_TIMEOUT_SECONDS = 60
+SOURCE_MAX_RETRIES = 3
+SOURCE_RETRY_DELAY_SECONDS = 5
+
+# MITRE CWE catalogue and CAPEC attack patterns (official downloads, no key).
+MITRE_CWE_URL = "https://cwe.mitre.org/data/xml/cwec_latest.xml.zip"
+MITRE_CAPEC_URL = "https://capec.mitre.org/data/xml/capec_latest.xml"
+# MITRE views that define each OWASP Top 10 edition. 2025 is a release candidate
+# in MITRE's data, so 2021 is the default shown in the dashboard.
+OWASP_VIEWS = {"2021": 1344, "2025": 1450}
+OWASP_DEFAULT_EDITION = "2021"
+# How many levels of parent CWEs to climb when a CWE is not itself in OWASP's list.
+OWASP_PARENT_DEPTH = 4
+
+# GitHub Security Advisories (fix versions per package). A token is optional:
+# without one GitHub allows 60 requests an hour, with one 5,000.
+GITHUB_API_URL = "https://api.github.com/advisories"
+GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN")
+
+# OSV.dev open-source vulnerability database (no key).
+OSV_API_URL = "https://api.osv.dev/v1/vulns"
+OSV_DELAY_SECONDS = 0.2
+
+# OpenCVE (needs an organisation API token from app.opencve.io, format opc_org.<id>.<secret>).
+OPENCVE_API_URL = "https://app.opencve.io/api/v2"
+OPENCVE_TOKEN = os.environ.get("OPENCVE_TOKEN")
+OPENCVE_DELAY_SECONDS = 0.5
+
+# Per-CVE sources (GitHub, OSV, OpenCVE) are asked about a targeted set of CVEs:
+# everything correlated to a scan, every KEV CVE and the top N by risk.
+ENRICH_TOP_BY_RISK = 200
+# Do not ask a source about the same CVE again within this many days.
+ENRICH_REFRESH_DAYS = 7
+# Default cap per collector run for each per-CVE source (the GitHub cap rises with a token).
+ENRICH_MAX_PER_RUN = {"ghsa": 50, "ghsa_token": 1000, "osv": 500, "opencve": 300}
+# NVD window the collector refreshes on each run.
+COLLECT_NVD_DAYS = 7
+
+# ---- VulnChronix REST API ----
+API_KEY_PREFIX = "vcx_"
+# Requests per minute allowed per key (counted per server process).
+API_RATE_LIMIT_PER_MIN = 120
+API_MAX_PAGE_SIZE = 100
+# Hosted deployments without a writable database can list key hashes here instead:
+# comma-separated "name:sha256hex" entries (see `python api_keys.py create`).
+API_KEY_HASHES_ENV = os.environ.get("VULNCHRONIX_API_KEY_HASHES", "")
+
+
 if __name__ == "__main__":
     print("BASE_DIR :", BASE_DIR)
     print("DATA_DIR :", DATA_DIR)
