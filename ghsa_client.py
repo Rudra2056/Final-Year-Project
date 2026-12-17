@@ -20,7 +20,7 @@ import requests
 
 import config
 import db
-from source_util import (RateLimited, SourceError, cwe_number, due, http_get,
+from source_util import (tracked, RateLimited, SourceError, cwe_number, due, http_get,
                          mark_checked, replace_advisories, replace_cwe_links)
 
 SOURCE = "ghsa"
@@ -121,4 +121,6 @@ if __name__ == "__main__":
     ids = [a.upper() for a in sys.argv[1:]]
     if not ids:
         sys.exit("usage: python ghsa_client.py CVE-ID [CVE-ID ...]")
-    print(sync(ids, refresh_days=0)["message"])
+    with tracked("ghsa") as status:
+        status.update(sync(ids, refresh_days=0))
+    print(status["message"])

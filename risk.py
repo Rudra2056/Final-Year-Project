@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 
 import config
 import db
+from source_util import tracked
 import timeline
 
 
@@ -142,7 +143,9 @@ def main():
             conn.close()
         return
 
-    count = rebuild()
+    with tracked("risk") as result:
+        count = rebuild()
+        result.update(records=count, message=f"{count} CVEs rescored")
     print(f"Analysed {count} CVEs into cve_analysis")
     conn = db.get_connection()
     try:

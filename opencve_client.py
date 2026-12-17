@@ -24,7 +24,7 @@ import requests
 
 import config
 import db
-from source_util import (AuthError, RateLimited, SourceError, cwe_number, due,
+from source_util import (tracked, AuthError, RateLimited, SourceError, cwe_number, due,
                          http_get, mark_checked, now, replace_cwe_links)
 
 SOURCE = "opencve"
@@ -156,4 +156,6 @@ if __name__ == "__main__":
     ids = [a.upper() for a in sys.argv[1:]]
     if not ids:
         sys.exit("usage: python opencve_client.py CVE-ID [CVE-ID ...]")
-    print(sync(ids, refresh_days=0)["message"])
+    with tracked("opencve") as status:
+        status.update(sync(ids, refresh_days=0))
+    print(status["message"])

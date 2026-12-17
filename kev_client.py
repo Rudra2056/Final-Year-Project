@@ -10,6 +10,7 @@ import requests
 
 import config
 import db
+from source_util import tracked
 
 
 class KevError(Exception):
@@ -93,7 +94,9 @@ def sync(db_path=None, session=None):
 
 def main():
     print("Downloading CISA KEV catalog...")
-    version, count = sync()
+    with tracked("kev") as result:
+        version, count = sync()
+        result.update(records=count, message=f"catalogue {version}: {count} entries")
     print(f"Saved {count} KEV entries (catalog version {version}) to {config.DB_PATH}")
 
 

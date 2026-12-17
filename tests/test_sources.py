@@ -384,6 +384,36 @@ class TestCollector(DbCase):
                                  VALUES (1, '192.168.56.101', 21, 'CVE-2020-0001', 'cpe', 'possible')""")
         self.assertEqual(source_util.target_cves(self.db_path), ["CVE-2020-0001", "CVE-2021-44228"])
 
+    def test_standalone_run_is_recorded(self):
+        with source_util.tracked("nvd", self.db_path) as result:
+            result.update(records=7, message="7 CVEs published 2026-12-01 to 2026-12-08")
+        last = {s["source"]: s["last"] for s in collector.status(self.db_path)}["nvd"]
+        self.assertEqual((last["status"], last["records"]), ("ok", 7))
+
+    def test_standalone_failure_is_recorded_and_still_raised(self):
+        with self.assertRaises(RuntimeError):
+            with source_util.tracked("kev", self.db_path):
+                raise RuntimeError("HTTP 503")
+        last = {s["source"]: s["last"] for s in collector.status(self.db_path)}["kev"]
+        self.assertEqual(last["status"], "error")
+        self.assertIn("HTTP 503", last["message"])
+
+    def test_status_write_problem_never_breaks_the_command(self):
+        with mock.patch.object(source_util, "record_status", side_effect=OSError("read-only")):
+            with source_util.tracked("risk", self.db_path) as result:
+                result.update(records=1)
+        self.assertEqual(result["status"], "ok")
+
+    def test_kev_command_records_its_run(self):
+        import kev_client
+        with mock.patch.object(kev_client, "sync", return_value=("2026.12.17", 1852)), \
+             mock.patch.object(source_util, "record_status") as rec, \
+             mock.patch("builtins.print"):
+            kev_client.main()
+        source, result = rec.call_args[0][1], rec.call_args[0][2]
+        self.assertEqual((source, result["records"]), ("kev", 1852))
+        self.assertIn("2026.12.17", result["message"])
+
     def test_credentials_report_only_yes_or_no(self):
         with mock.patch.object(config, "GITHUB_TOKEN", "secret-value"):
             creds = collector.credentials()

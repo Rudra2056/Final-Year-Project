@@ -23,7 +23,7 @@ VulnChronix is a CVE intelligence tool built in Python (Flask and SQLite) and ru
 | Multi-source collector | Done - adds MITRE CWE/CAPEC, OWASP Top 10, GitHub advisories, OSV.dev, OpenCVE ([details](docs/SOURCES_AND_API.md)) |
 | REST API with generated keys | Done - read-only `/api/v1`, keys hashed, created and revoked from the CLI |
 | Web dashboard (Flask, read-only) | Done - thirteen sections incl. analytics, OWASP Top 10, data sources and API access |
-| Tests | 234 `unittest` tests, all passing ([report](docs/TEST_REPORT.md)) |
+| Tests | 238 `unittest` tests, all passing ([report](docs/TEST_REPORT.md)) |
 
 ## How it works
 
@@ -250,7 +250,7 @@ and start `gunicorn wsgi:app --bind 0.0.0.0:$PORT`.
 ├── report.py            PDF assessment report
 ├── app.py               Flask dashboard (core sections + analytics)
 ├── templates/, static/  dashboard pages and dark theme
-├── tests/               234 unittest tests
+├── tests/               238 unittest tests
 ├── docs/                feature docs, test report and screenshots
 └── data/                SQLite database (not committed)
 ```

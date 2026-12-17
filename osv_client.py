@@ -21,7 +21,7 @@ import requests
 
 import config
 import db
-from source_util import (RateLimited, SourceError, due, http_get, mark_checked,
+from source_util import (tracked, RateLimited, SourceError, due, http_get, mark_checked,
                          replace_advisories)
 
 SOURCE = "osv"
@@ -122,4 +122,6 @@ if __name__ == "__main__":
     ids = [a.upper() for a in sys.argv[1:]]
     if not ids:
         sys.exit("usage: python osv_client.py CVE-ID [CVE-ID ...]")
-    print(sync(ids, refresh_days=0)["message"])
+    with tracked("osv") as status:
+        status.update(sync(ids, refresh_days=0))
+    print(status["message"])

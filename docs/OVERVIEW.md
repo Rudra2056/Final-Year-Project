@@ -192,7 +192,7 @@ should not.
 
 - **Technology:** Python 3, the Flask web framework, an SQLite database, and custom styling for the dashboard.
 - **Security tools used:** Nmap and WhatWeb for reconnaissance; Nuclei and a security-header check for the VAPT layer.
-- **Tested:** 234 automated tests, all passing, plus live end-to-end runs against the lab.
+- **Tested:** 238 automated tests, all passing, plus live end-to-end runs against the lab.
 - **Shared:** the code and documentation are on GitHub.
 - **Hosted:** the read-only dashboard runs live on Render (free tier, served by gunicorn) at https://vulnchronix.onrender.com, backed by a small committed demo database so it shows real content without the 150 MB working database.
 

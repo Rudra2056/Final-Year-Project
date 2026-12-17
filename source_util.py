@@ -6,6 +6,7 @@
 """
 
 import time
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
 import requests
@@ -65,6 +66,59 @@ def http_get(url, session=None, params=None, headers=None, allow_404=False):
         if attempt < config.SOURCE_MAX_RETRIES:
             time.sleep(config.SOURCE_RETRY_DELAY_SECONDS)
     raise last
+
+
+# ---------- run status (shown on the dashboard's Data sources page) ----------
+
+def record_status(db_path, source, result, duration):
+    """Save the outcome of one run of a source in source_status."""
+    db.init_db(db_path)
+    conn = db.get_connection(db_path)
+    try:
+        with conn:
+            conn.execute(
+                """INSERT INTO source_status (source, last_run, status, records, message, duration_s)
+                   VALUES (?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(source) DO UPDATE SET last_run = excluded.last_run,
+                       status = excluded.status, records = excluded.records,
+                       message = excluded.message, duration_s = excluded.duration_s""",
+                (source, now(), result["status"], int(result.get("records") or 0),
+                 result.get("message"), round(duration, 1)))
+    finally:
+        conn.close()
+
+
+@contextmanager
+def tracked(source, db_path=None):
+    """Record a source's run when it is started from its own command, so the
+    Data sources page is right whichever way a source was run. Usage:
+
+        with tracked("kev") as result:
+            ...
+            result.update(records=n, message="...")
+
+    A failure is recorded as 'error' and then re-raised. Writing the status is
+    best effort: it never turns a successful run into a failed one.
+    """
+    result = {"status": "ok", "records": 0, "message": ""}
+    start = time.monotonic()
+    try:
+        yield result
+    except BaseException as exc:
+        if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            result.update(status="error", message=f"stopped before finishing ({type(exc).__name__})")
+        else:
+            result.update(status="error", message=f"{type(exc).__name__}: {exc}")
+        _safe_record(db_path, source, result, start)
+        raise
+    _safe_record(db_path, source, result, start)
+
+
+def _safe_record(db_path, source, result, start):
+    try:
+        record_status(db_path, source, result, time.monotonic() - start)
+    except Exception:
+        pass
 
 
 # ---------- enrichment bookkeeping ----------

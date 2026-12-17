@@ -43,7 +43,7 @@ import opencve_client
 import osv_client
 import owasp
 import risk
-from source_util import now, target_cves
+from source_util import record_status, target_cves
 
 ORDER = ["nvd", "kev", "epss", "exploits", "mitre", "cwe-links", "ghsa", "osv", "opencve", "risk"]
 PER_CVE = ("ghsa", "osv", "opencve")
@@ -120,22 +120,6 @@ RUNNERS = {
 }
 
 
-def record(db_path, source, result, duration):
-    conn = db.get_connection(db_path)
-    try:
-        with conn:
-            conn.execute(
-                """INSERT INTO source_status (source, last_run, status, records, message, duration_s)
-                   VALUES (?, ?, ?, ?, ?, ?)
-                   ON CONFLICT(source) DO UPDATE SET last_run = excluded.last_run,
-                       status = excluded.status, records = excluded.records,
-                       message = excluded.message, duration_s = excluded.duration_s""",
-                (source, now(), result["status"], int(result.get("records") or 0),
-                 result.get("message"), round(duration, 1)))
-    finally:
-        conn.close()
-
-
 def run(sources, db_path=None, runners=None, echo=print, **options):
     """Run the given sources in the standard order. A failing source is recorded as
     'error' and the rest still run. Returns {source: result}."""
@@ -149,7 +133,7 @@ def run(sources, db_path=None, runners=None, echo=print, **options):
         except Exception as exc:          # one broken source must not stop the run
             result = {"status": "error", "records": 0, "message": f"{type(exc).__name__}: {exc}"}
         duration = time.monotonic() - start
-        record(db_path, source, result, duration)
+        record_status(db_path, source, result, duration)
         results[source] = result
         if echo:
             echo(f"[{result['status']:>7}] {source:<10} {result['message']}  ({duration:.1f}s)")
