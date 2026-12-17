@@ -72,7 +72,7 @@ Everything is shown on a clean, read-only web dashboard. The core sections are:
 An **Analytics** group adds five more views:
 
 - **Time-gap analysis** — how long vulnerabilities take to go from published, to having a public exploit, to being listed as exploited-in-the-wild.
-- **EPSS trends** — how the exploitation-probability of each vulnerability is changing over time, and which are rising fastest.
+- **EPSS trends** — how the exploitation-probability of each vulnerability is changing over time, and which are rising fastest. The "biggest risers" window is selectable (2 / 7 / 14 / 30 days), so movement shows up as soon as a couple of daily snapshots exist.
 - **Assets & risk** — an inventory of the machines, and a second, context-aware risk score that weighs how exposed and important each machine is.
 - **Remediation** — the fix-management workflow: each finding's status, priority and links to the vendor's advisory. Analysts update it from the command line; the dashboard only displays it.
 - **Ranking benchmark** — a side-by-side comparison of ranking by raw CVSS, by VulnChronix's risk score, and by the context-aware score.
@@ -105,8 +105,9 @@ should not.
 
 - **Technology:** Python 3, the Flask web framework, an SQLite database, and custom styling for the dashboard.
 - **Security tools used:** Nmap and WhatWeb for reconnaissance; Nuclei and a security-header check for the VAPT layer.
-- **Tested:** 190 automated tests, all passing, plus live end-to-end runs against the lab.
+- **Tested:** 191 automated tests, all passing, plus live end-to-end runs against the lab.
 - **Shared:** the code and documentation are on GitHub.
+- **Hosted:** the read-only dashboard runs live on Render (free tier, served by gunicorn) at https://vulnchronix.onrender.com, backed by a small committed demo database so it shows real content without the 150 MB working database.
 
 ## Limitations and future work
 
