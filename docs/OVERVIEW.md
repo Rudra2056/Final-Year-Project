@@ -123,6 +123,7 @@ Being clear about the limits is part of the work.
 **Future work:**
 
 - Add active confirmation for more services (for example OWASP ZAP) to turn more "Likely" results into "Confirmed".
+- Add [OpenCVE](https://www.opencve.io) as an extra intelligence source. OpenCVE is an open-source CVE monitoring and alerting platform; subscribing to it would let VulnChronix pull change notifications and vendor/product subscriptions alongside the existing NVD, KEV, EPSS and exploit feeds, rather than polling NVD alone.
 - Validate and tune the risk-score weights against real-world exploitation data.
 - Add an optional PostgreSQL backend for larger deployments.
 - Support multiple authorised targets with per-engagement scope settings.

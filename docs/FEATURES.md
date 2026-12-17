@@ -172,3 +172,9 @@ Dashboard: `/benchmark`.
   not scrape or assert specific fixed versions; the analyst confirms the fix.
 - **Benchmark is descriptive.** It measures agreement, not correctness; a proper
   evaluation (precision/recall against verified exploitability) is future work.
+- **Single intelligence pipeline.** CVE data is pulled from NVD, with KEV, EPSS and
+  exploit sources layered on. A planned extension is to add
+  [OpenCVE](https://www.opencve.io) — an open-source CVE monitoring/alerting platform
+  — as a further source, so VulnChronix can consume its change notifications and
+  vendor/product subscriptions instead of polling NVD alone. This is a documented idea,
+  not yet implemented.
