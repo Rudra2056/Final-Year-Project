@@ -14,10 +14,18 @@
   SHA-256 hash is stored). Revoke one: <span class="mono">python api_keys.py revoke &lt;id&gt;</span>.
 </div>
 
-<div class="card">
+<div class="card" style="margin-bottom:16px">
   <div class="card-head"><h2>Keys</h2><span class="meta">{{ keys|length }} in the database{% if env_keys %} · {{ env_keys }} from VULNCHRONIX_API_KEY_HASHES{% endif %}</span></div>
   {% if not keys %}
-  <div class="note">No keys yet.</div>
+  <div class="note" style="margin-top:0">No keys in this database{% if env_keys %} ({{ env_keys }} accepted from VULNCHRONIX_API_KEY_HASHES){% endif %}.</div>
+  <div class="note">
+    <b>Hosted deployment</b> (for example Render): the database there is rebuilt on every deploy and never
+    holds keys. Create a key on your own machine with
+    <span class="mono">python api_keys.py create --name render --show-hash</span>, keep the key it prints, and
+    add the <span class="mono">name:hash</span> line it shows to the server's
+    <span class="mono">VULNCHRONIX_API_KEY_HASHES</span> environment variable (comma-separated for several keys).
+    The server then accepts that key; only its hash is ever stored there.
+  </div>
   {% else %}
   <table>
     <thead><tr><th>#</th><th>Name</th><th>Key</th><th>Created</th><th>Last used</th><th class="num">Requests</th><th>State</th></tr></thead>
@@ -38,7 +46,7 @@
   {% endif %}
 </div>
 
-<div class="card">
+<div class="card" style="margin-bottom:16px">
   <div class="card-head"><h2>Endpoints</h2><span class="meta">GET only · {{ rate }} requests a minute per key</span></div>
   <table>
     <thead><tr><th>Endpoint</th><th>Returns</th></tr></thead>
