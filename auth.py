@@ -15,13 +15,16 @@ A token carries the user's "pwv" (password version). Changing or resetting a
 password adds 1 to pwv, so every token issued before the change stops working.
 """
 
+import argparse
 import fcntl
+import getpass
 import hashlib
 import hmac
 import json
 import os
 import re
 import secrets
+import sys
 import threading
 import time
 from datetime import datetime, timezone
@@ -90,6 +93,18 @@ def verify_password(password, stored):
     except (ValueError, AttributeError):
         return False
     return hmac.compare_digest(actual, expected)
+
+
+def looks_like_hash(stored):
+    """True if stored has the shape hash_password() makes:
+    scrypt$<n>$<r>$<p>$<salt hex>$<hash hex>. Catches a plain password
+    pasted where the hash should go."""
+    try:
+        algo, n, r, p, salt_hex, hash_hex = stored.split("$")
+        int(n), int(r), int(p)
+        return algo == "scrypt" and bool(bytes.fromhex(salt_hex)) and bool(bytes.fromhex(hash_hex))
+    except (ValueError, AttributeError):
+        return False
 
 
 _dummy_hash = None
@@ -215,6 +230,23 @@ class UserStore:
         def add(users):
             if users:
                 raise AuthError("Setup is already done.")
+            users.append(record)
+            return dict(record)
+        return self._change(add)
+
+    def restore_admin(self, username, stored_hash):
+        """Add an admin from a ready-made hash, only while the file has no
+        users. Returns the record, or None if users already exist (so two
+        workers starting at once add it only once)."""
+        name = check_username(username).lower()
+        if not looks_like_hash(stored_hash):
+            raise AuthError("not a password hash")
+        record = {"username": name, "hash": stored_hash, "role": "admin",
+                  "pwv": 1, "created": now_iso(), "last_login": None}
+
+        def add(users):
+            if users:
+                return None
             users.append(record)
             return dict(record)
         return self._change(add)
@@ -368,3 +400,59 @@ def read_token(token, secret, store):
     if not user or claims["pwv"] != user["pwv"] or claims["role"] != user["role"]:
         return None
     return user
+
+
+# ---------------------------------------------------------------- admin restore
+ADMIN_USER_ENV = "VULNCHRONIX_ADMIN_USER"
+ADMIN_HASH_ENV = "VULNCHRONIX_ADMIN_HASH"
+
+
+def restore_admin_from_env(store, environ=None):
+    """Recreate one admin when the user file is empty.
+
+    For hosts whose disk is wiped on every deploy (Render's free plan): set
+    VULNCHRONIX_ADMIN_USER and VULNCHRONIX_ADMIN_HASH (made by
+    `python auth.py hash-password`) and the admin comes back on each start.
+    Only the hash is kept in the setting, never the password. Does nothing if
+    neither is set or users already exist. Problems are printed to stderr
+    (never the hash itself) and the app still starts, with the setup page."""
+    environ = os.environ if environ is None else environ
+    username = environ.get(ADMIN_USER_ENV, "").strip()
+    stored_hash = environ.get(ADMIN_HASH_ENV, "").strip()
+    if not username and not stored_hash:
+        return None
+    if not username or not stored_hash:
+        print(f"admin restore skipped: set both {ADMIN_USER_ENV} and {ADMIN_HASH_ENV}",
+              file=sys.stderr)
+        return None
+    try:
+        return store.restore_admin(username, stored_hash)
+    except AuthError as exc:
+        hint = " (run: python auth.py hash-password)" if "hash" in str(exc) else ""
+        print(f"admin restore skipped: {exc}{hint}", file=sys.stderr)
+        return None
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="VulnChronix sign-in helpers.")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("hash-password",
+                   help=f"ask for a password and print its hash for {ADMIN_HASH_ENV}")
+    parser.parse_args(argv)
+
+    password = getpass.getpass("Admin password: ")
+    if password != getpass.getpass("Same again: "):
+        print("The two passwords don't match.", file=sys.stderr)
+        return 1
+    try:
+        check_password(password)
+    except AuthError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    print(f"Put this in {ADMIN_HASH_ENV} (it is a hash, not the password):")
+    print(hash_password(password))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

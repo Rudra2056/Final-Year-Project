@@ -280,6 +280,8 @@ def users_reset(username):
 # ---------------------------------------------------------------- wiring
 def init_app(app, users_path=None, secret_path=None):
     app.extensions["vcx_users"] = auth.UserStore(users_path or config.USERS_PATH)
+    # Render's free plan wipes data/ on every deploy: bring the admin back.
+    auth.restore_admin_from_env(app.extensions["vcx_users"])
     app.extensions["vcx_lockout"] = auth.Lockout()
     app.extensions["vcx_secret"] = auth.load_secret(secret_path or config.SECRET_PATH)
     app.register_blueprint(bp)

@@ -17,3 +17,10 @@ services:
         generateValue: true
       - key: VULNCHRONIX_SETUP_TOKEN
         generateValue: true
+      # Admin restore: the free plan wipes data/users.json on every deploy, so
+      # the app recreates this admin when no users exist. Set both by hand in
+      # the Render dashboard; the hash comes from `python auth.py hash-password`.
+      - key: VULNCHRONIX_ADMIN_USER
+        sync: false
+      - key: VULNCHRONIX_ADMIN_HASH
+        sync: false

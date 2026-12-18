@@ -86,6 +86,21 @@ and that token is entered on the form.
 * Five wrong passwords lock that username for 60 seconds.
 * `/api/v1` still uses API keys, not the sign-in cookie.
 
+**Keeping the admin on Render.** The free plan wipes `data/users.json` on every
+deploy, which brings back the setup page. To have the admin recreated on each
+start instead, make a password hash on Kali and put it in Render's Environment:
+
+```bash
+venv/bin/python auth.py hash-password      # asks for the password twice, prints scrypt$...
+```
+
+* `VULNCHRONIX_ADMIN_USER` = the admin's username
+* `VULNCHRONIX_ADMIN_HASH` = the printed `scrypt$...` line (a hash, never the password)
+
+It only runs when there are no users, so it never overwrites anyone. Other
+accounts, and password changes made in the browser, are still lost on deploy:
+to change the admin's password for good, make a new hash and update the setting.
+
 Optional: a free NVD API key makes NVD requests 6× faster.
 
 ```bash
