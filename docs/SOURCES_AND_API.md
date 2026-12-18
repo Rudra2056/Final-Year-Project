@@ -11,9 +11,11 @@ This document covers the second set of additions:
    Data sources and API access pages were removed on 2026-12-18; the same
    information is in `GET /api/v1/sources` and `python api_keys.py list`.)
 
-The safety rules are unchanged. The dashboard and the API only read. Scans still run
-from the command line behind the lab scope guard; neither the API nor the dashboard
-can start one.
+The safety rules are unchanged. The API only reads, and the dashboard never changes
+the vulnerability data (the only thing it can change is user accounts, for admins).
+Scans still run from the command line behind the lab scope guard; neither the API nor
+the dashboard can start one. The dashboard now needs a sign-in; the API does not use
+it and keeps its own keys (below).
 
 ---
 
@@ -72,7 +74,8 @@ next run carries on where it stopped.
 ### Credentials
 
 All credentials come from environment variables. None is stored in code, the
-database or git, and the dashboard and API only ever report "set" or "not set".
+database or git, and `python collector.py` and `GET /api/v1/sources` only ever report
+"set" or "not set".
 
 | Variable | Needed? | Effect |
 |---|---|---|
@@ -122,9 +125,12 @@ python api_keys.py revoke 3
 - Each key records when it was created, when it was last used, how many requests it
   made, and when it was revoked.
 - Keys are managed and listed only from the CLI; the dashboard does not show them.
+- API keys are separate from the dashboard sign-in: a signed-in browser session does
+  not open the API, and a request with neither a key nor a session gets 401 JSON.
 - **Hosted site:** the demo database never contains keys. A hosted deployment can
   accept keys through the environment variable `VULNCHRONIX_API_KEY_HASHES`
-  (comma-separated `name:sha256hex`, printed by `create --show-hash`).
+  (comma-separated `name:sha256hex`, printed by `create --show-hash`). On Render, set
+  it in the service's Environment settings; the key itself stays with you.
 
 ## REST API
 
@@ -204,4 +210,4 @@ All new tables use `CREATE TABLE IF NOT EXISTS`; nothing existing is altered.
   token. The client is written against OpenCVE's published OpenAPI schema and is
   tested with recorded responses.
 - **The API rate limit is per process**, so with several gunicorn workers the real
-  limit is a multiple of the setting.
+  limit is a multiple of the setting (the Render blueprint runs two workers).

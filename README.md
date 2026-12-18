@@ -22,7 +22,7 @@ VulnChronix is a CVE intelligence tool built in Python (Flask and SQLite) and ru
 | Ranking benchmark | Done - CVSS vs VulnChronix vs asset-aware, with agreement metrics |
 | Multi-source collector | Done - adds MITRE CWE/CAPEC, OWASP Top 10, GitHub advisories, OSV.dev, OpenCVE ([details](docs/SOURCES_AND_API.md)) |
 | REST API with generated keys | Done - read-only `/api/v1`, keys hashed, created and revoked from the CLI |
-| Web dashboard (Flask, read-only) | Done - eleven sections incl. analytics and OWASP Top 10; light and dark mode |
+| Web dashboard (Flask, read-only data) | Done - eleven sections incl. analytics and OWASP Top 10; light and dark mode; closed ports since the previous scan |
 | Dashboard sign-in and roles | Done - scrypt passwords, JWT session cookie, admin and analyst roles, lockout, Origin check |
 | Tests | 306 `unittest` tests, all passing ([report](docs/TEST_REPORT.md)) |
 
@@ -200,7 +200,7 @@ python app.py                          # http://127.0.0.1:5000 (Kali only)
 python app.py --host 192.168.56.10     # also reachable from the Windows host over host-only
 ```
 
-The dashboard is a dark, read-only view with a sidebar. Alongside the core sections (Overview, Intelligence, Reconnaissance, VAPT, Assessment report) an **Analytics** group adds Time-gap analysis, EPSS trends, Assets & risk, Remediation, a Ranking benchmark and OWASP Top 10. Each CVE page also shows its CWE, OWASP category, CAPEC attack patterns and fixed versions from GitHub and OSV. Writes (remediation status, asset values) happen only from the CLI; the browser never changes data or launches a scan. Figures below are from a live run against Metasploitable 2.
+The dashboard has a light and a dark theme (toggle in the top bar) and needs a sign-in (see *Dashboard sign-in* above). Alongside the core sections (Overview, Intelligence, Reconnaissance, VAPT, Assessment report) an **Analytics** group adds Time-gap analysis, EPSS trends, Assets & risk, Remediation, a Ranking benchmark and OWASP Top 10. Each CVE page also shows its CWE, OWASP category, CAPEC attack patterns and fixed versions from GitHub and OSV. The Reconnaissance page also lists ports that were open in the previous scan of the same target but have since closed. Writes to the data (remediation status, asset values) happen only from the CLI; from the browser, only admins can change user accounts, and nothing can launch a scan. Figures below are from a live run against Metasploitable 2.
 
 <details>
 <summary>Dashboard screenshots</summary>
@@ -208,7 +208,7 @@ The dashboard is a dark, read-only view with a sidebar. Alongside the core secti
 **Intelligence** - every stored CVE with its stage, KEV status, EPSS and score, plus the EPSS distribution and scoring rules.
 ![Intelligence](docs/screenshots/intelligence.png)
 
-**Reconnaissance** - open ports, services and web technologies.
+**Reconnaissance** - open ports, services and web technologies, plus any ports closed since the previous scan.
 ![Reconnaissance](docs/screenshots/reconnaissance.png)
 
 **VAPT** - Nuclei and security-header findings with a severity breakdown.
@@ -221,17 +221,28 @@ The dashboard is a dark, read-only view with a sidebar. Alongside the core secti
 
 ## Hosting the dashboard (Render)
 
-The **read-only** dashboard can be hosted publicly - it exposes no scan-launching
-or data-writing endpoint (the scanning layer is CLI-only and scope-locked to the
-lab, and is never run on the host). Production is served by `gunicorn wsgi:app`.
+The dashboard can be hosted publicly: pages need a sign-in, and it exposes no
+scan-launching or data-writing endpoint (the scanning layer is CLI-only and
+scope-locked to the lab, and is never run on the host). Production is served by
+`gunicorn wsgi:app`. The live copy is at https://vulnchronix.onrender.com.
 
 - `wsgi.py` is the WSGI entry point; it serves the database named by the
   `VULNCHRONIX_DB_PATH` environment variable, falling back to the local default.
 - `render.yaml` is a [Render](https://render.com) blueprint (free plan) that runs
-  `gunicorn wsgi:app` and points `VULNCHRONIX_DB_PATH` at `data/demo.db`.
-- `data/demo.db` is a small (~6 MB) committed demo database - all KEV CVEs, the
-  top-risk CVEs and the full Metasploitable 2 scan - so the hosted dashboard shows
-  real content. The full 150 MB working database stays local and git-ignored.
+  `gunicorn wsgi:app` with two workers and points `VULNCHRONIX_DB_PATH` at
+  `data/demo.db`. Render generates `VULNCHRONIX_SECRET_KEY` and
+  `VULNCHRONIX_SETUP_TOKEN`; set `VULNCHRONIX_ADMIN_USER` and `VULNCHRONIX_ADMIN_HASH`
+  yourself (see *Keeping the admin on Render* above).
+- `data/demo.db` is a small (~10 MB) committed demo database, copied from the real
+  data with nothing made up: 2,447 CVEs (all KEV CVEs and the top-risk CVEs), the
+  full Metasploitable 2 scans 2 and 3, 31 days of real EPSS history for the 602
+  lab-matched CVEs, and the three confirmed findings opened as remediation items.
+  It holds no users and no API keys. The full working database (~390 MB) stays
+  local and git-ignored.
+- Rebuild it with `python scripts/make_demo_db.py`, then commit `data/demo.db` and
+  push; Render redeploys on its own.
+- To use the API on the hosted copy, put a key's `name:hash` line (from
+  `python api_keys.py create --show-hash`) in `VULNCHRONIX_API_KEY_HASHES`.
 
 To deploy: push the repo, then in Render create a **Blueprint** from this repo (it
 reads `render.yaml`), or a **Web Service** with build `pip install -r requirements.txt`
@@ -242,7 +253,8 @@ and start `gunicorn wsgi:app --bind 0.0.0.0:$PORT`.
 - **Scope guard** (`scope.py`): every scan is checked against `LAB_NETWORKS`. With no lab set, everything is refused. Hostnames, public ranges, and ranges bigger than the lab are always refused.
 - Scanner commands run without a shell, so a target string cannot inject commands.
 - Nuclei runs a curated list of 22 templates with OAST callbacks and redirects disabled, so nothing leaves the lab.
-- The dashboard is read-only (no scans from the browser), listens on `127.0.0.1` by default, and refuses `0.0.0.0`.
+- The dashboard never changes the vulnerability data or starts a scan, listens on `127.0.0.1` by default, and refuses `0.0.0.0`.
+- Dashboard sign-in: scrypt password hashes, an 8-hour `HttpOnly`, `SameSite=Strict` session cookie, a 60-second lock after five wrong passwords, admin-only user management, and every form POST checked to come from the dashboard itself.
 - The API is GET-only and key-protected; keys are stored hashed, never accepted in URLs, and created or revoked only from the CLI. Third-party tokens are read from environment variables only.
 - Only scan machines you own. This project targets Metasploitable 2 on an isolated host-only network.
 
@@ -265,6 +277,7 @@ and start `gunicorn wsgi:app --bind 0.0.0.0:$PORT`.
 ├── source_util.py       shared HTTP retries and per-CVE lookup bookkeeping
 ├── cve_info.py          extra per-CVE data shared by the dashboard and the API
 ├── api.py, api_keys.py  read-only REST API and its key management
+├── auth.py, auth_views.py dashboard sign-in, sessions and admin/analyst roles
 ├── timeline.py          S0-S3 exploitation timeline
 ├── risk.py              explainable risk score
 ├── scope.py             lab scope guard
@@ -279,10 +292,12 @@ and start `gunicorn wsgi:app --bind 0.0.0.0:$PORT`.
 ├── benchmark.py         CVSS vs VulnChronix vs asset-aware ranking comparison
 ├── report.py            PDF assessment report
 ├── app.py               Flask dashboard (core sections + analytics)
+├── wsgi.py, render.yaml production entry point and Render blueprint
+├── scripts/            make_demo_db.py builds the hosted demo database
 ├── templates/, static/  dashboard pages, light/dark theme and sign-in
 ├── tests/               306 unittest tests
 ├── docs/                feature docs, test report and screenshots
-└── data/                SQLite database (not committed)
+└── data/                SQLite database, users and key (not committed; demo.db is)
 ```
 
 ## Licence
