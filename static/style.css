@@ -444,6 +444,8 @@ tbody td { transition: background-color 120ms var(--ease); }
 tbody tr:hover td { background: var(--hover); }
 th.r, td.r { text-align: right; }
 td.strong { font-weight: 500; }
+td.nowrap, th.nowrap { white-space: nowrap; }
+td.wrap-any { overflow-wrap: anywhere; }
 
 /* ---------- tags: quiet, small radius, colour only where it means something ---------- */
 .pri, .stage, .sev-pill, .conf, .status, .role, .portstate {
