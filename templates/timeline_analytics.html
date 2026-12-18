@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% from "_macros.html" import pri, cve_link %}
 {% block title %}Time-gap analysis{% endblock %}
 
@@ -15,10 +16,10 @@
 {% else %}
 
 <div class="tiles">
-  <div class="tile"><div class="k">Analysed CVEs</div><div class="v num">{{ '{:,}'.format(data.total) }}</div><div class="foot">in cve_analysis</div></div>
-  <div class="tile"><div class="k">Median pub → exploit</div><div class="v num">{{ data.stats.pub_to_exploit.median if data.stats.pub_to_exploit.count else '-' }}</div><div class="foot">days ({{ data.stats.pub_to_exploit.count }} with evidence)</div></div>
-  <div class="tile"><div class="k">Median pub → KEV</div><div class="v num">{{ data.stats.pub_to_kev.median if data.stats.pub_to_kev.count else '-' }}</div><div class="foot">days ({{ data.stats.pub_to_kev.count }} in KEV)</div></div>
-  <div class="tile"><div class="k">Exploited before publication</div><div class="v num">{{ data.exploited_before_publication }}</div><div class="foot">negative pub → exploit gap</div></div>
+  <div class="tile"><span class="ico">{{ icon('layers') }}</span><div class="k">Analysed CVEs</div><div class="v num">{{ '{:,}'.format(data.total) }}</div><div class="foot">in cve_analysis</div></div>
+  <div class="tile"><span class="ico">{{ icon('clock') }}</span><div class="k">Median pub → exploit</div><div class="v num">{{ data.stats.pub_to_exploit.median if data.stats.pub_to_exploit.count else '-' }}</div><div class="foot">days ({{ data.stats.pub_to_exploit.count }} with evidence)</div></div>
+  <div class="tile"><span class="ico">{{ icon('calendar') }}</span><div class="k">Median pub → KEV</div><div class="v num">{{ data.stats.pub_to_kev.median if data.stats.pub_to_kev.count else '-' }}</div><div class="foot">days ({{ data.stats.pub_to_kev.count }} in KEV)</div></div>
+  <div class="tile"><span class="ico">{{ icon('zap') }}</span><div class="k">Exploited before publication</div><div class="v num">{{ data.exploited_before_publication }}</div><div class="foot">negative pub → exploit gap</div></div>
 </div>
 
 <div class="card" style="margin-bottom:16px">

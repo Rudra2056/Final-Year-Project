@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}OWASP Top 10{% endblock %}
 
 {% block content %}
@@ -21,10 +22,10 @@
 </div>
 {% else %}
 <div class="tiles">
-  <div class="tile"><div class="k">Scored CVEs</div><div class="v num">{{ '{:,}'.format(cov.scored) }}</div></div>
-  <div class="tile"><div class="k">With a known CWE</div><div class="v num">{{ '{:,}'.format(cov.with_cwe) }}</div>
+  <div class="tile"><span class="ico">{{ icon('shield') }}</span><div class="k">Scored CVEs</div><div class="v num">{{ '{:,}'.format(cov.scored) }}</div></div>
+  <div class="tile"><span class="ico">{{ icon('link') }}</span><div class="k">With a known CWE</div><div class="v num">{{ '{:,}'.format(cov.with_cwe) }}</div>
     <div class="foot">from NVD, CISA KEV, GitHub, OpenCVE</div></div>
-  <div class="tile"><div class="k">Mapped to OWASP</div><div class="v num">{{ '{:,}'.format(cov.owasp_mapped) }}</div>
+  <div class="tile"><span class="ico">{{ icon('owasp') }}</span><div class="k">Mapped to OWASP</div><div class="v num">{{ '{:,}'.format(cov.owasp_mapped) }}</div>
     <div class="foot">a CVE can sit in more than one category</div></div>
 </div>
 

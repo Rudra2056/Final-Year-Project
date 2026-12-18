@@ -18,3 +18,8 @@ CLAUDE.md
 
 # Generated PDF reports
 data/reports/
+
+# Dashboard sign-in: user accounts and the token signing key (never committed)
+data/users.json
+data/users.json.*
+data/secret.key

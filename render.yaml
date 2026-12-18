@@ -10,3 +10,10 @@ services:
         value: "3.12.8"
       - key: VULNCHRONIX_DB_PATH
         value: data/demo.db
+      # Sign-in: a fixed signing key so restarts don't sign everyone out, and a
+      # setup token so a stranger can't claim the first admin account.
+      # Render makes both random values; read the setup token in the dashboard.
+      - key: VULNCHRONIX_SECRET_KEY
+        generateValue: true
+      - key: VULNCHRONIX_SETUP_TOKEN
+        generateValue: true

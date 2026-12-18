@@ -9,6 +9,7 @@ from unittest import mock
 import api
 import api_keys
 import app as webapp
+from tests.helpers import ORIGIN, make_app
 import config
 import db
 
@@ -36,7 +37,7 @@ class ApiCase(unittest.TestCase):
                                     'org.apache.logging.log4j:log4j-core', '>= 2.13.0, < 2.15.0', '2.15.0', 'x')""")
             conn.execute("INSERT INTO scans (id, target, started_at, status) VALUES (1, '192.168.56.101', 'x', 'done')")
         conn.close()
-        self.app = webapp.create_app(self.db_path)
+        self.app = make_app(self.db_path, self.tmp.name)
         self.client = self.app.test_client()
         self.key, self.row = api_keys.create("tester", self.db_path)
         api._hits.clear()
@@ -153,6 +154,13 @@ class TestApi(ApiCase):
 
 
 class TestPages(ApiCase):
+    """Dashboard pages need a signed-in user (the API itself uses keys)."""
+
+    def setUp(self):
+        super().setUp()
+        self.app.extensions["vcx_users"].create("tester", "correct horse", "analyst")
+        self.client.post("/login", data={"username": "tester", "password": "correct horse"},
+                         headers={"Origin": ORIGIN})
 
     def test_new_pages_render(self):
         for path in ("/owasp", "/owasp?edition=2025", "/owasp?edition=bogus", "/sources", "/api-access"):
@@ -167,7 +175,10 @@ class TestPages(ApiCase):
     def test_pages_offer_no_key_or_scan_forms(self):
         for path in ("/api-access", "/sources", "/owasp"):
             html = self.client.get(path).get_data(as_text=True).lower()
-            self.assertNotIn("<form", html.split("</aside>")[-1], path)
+            # Only the page body counts: the shared top bar has the search box
+            # and the sign-out button, neither of which touches keys or scans.
+            body = html.split('<main class="main">')[-1]
+            self.assertNotIn("<form", body, path)
 
     def test_cve_page_shows_owasp_cwe_and_fix(self):
         html = self.client.get("/cve/CVE-2021-44228").get_data(as_text=True)

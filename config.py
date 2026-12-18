@@ -200,6 +200,16 @@ COLLECT_NVD_DAYS = 7
 API_KEY_PREFIX = "vcx_"
 # Requests per minute allowed per key (counted per server process).
 API_RATE_LIMIT_PER_MIN = 120
+
+# ---------------------------------------------------------------- dashboard sign-in
+# Both files are git-ignored. users.json holds usernames, scrypt hashes and
+# roles; secret.key is the random key that signs session tokens.
+USERS_PATH = DATA_DIR / "users.json"
+SECRET_PATH = DATA_DIR / "secret.key"
+SESSION_COOKIE = "vcx_session"
+SESSION_HOURS = 8           # a sign-in lasts 8 hours
+LOCKOUT_ATTEMPTS = 5        # wrong passwords in a row before a lock
+LOCKOUT_SECONDS = 60        # how long the lock lasts
 API_MAX_PAGE_SIZE = 100
 # Hosted deployments without a writable database can list key hashes here instead:
 # comma-separated "name:sha256hex" entries (see `python api_keys.py create`).

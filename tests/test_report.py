@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 import app as webapp
+from tests.helpers import signed_in_client
 import db
 import report
 import risk
@@ -107,7 +108,7 @@ class TestReportRoute(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.db_path = Path(self.tmp.name) / "test.db"
         seed(self.db_path)
-        self.client = webapp.create_app(self.db_path).test_client()
+        self.client = signed_in_client(self.db_path, tmpdir=self.tmp.name)
 
     def test_report_pdf_route(self):
         r = self.client.get("/scan/1/report.pdf")

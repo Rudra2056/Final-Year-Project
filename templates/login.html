@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<div class="auth-page">
+  <div class="auth-card">
+    <button class="iconbtn theme" type="button" data-toggle-theme aria-label="Switch light or dark mode">{{ icon('moon', 'show-light') }}{{ icon('sun', 'show-dark') }}</button>
+    <div class="brand"><b>Vuln</b>Chronix</div>
+    <h1>Login to Account</h1>
+    <p class="lead">Please enter your username and password to continue</p>
+    {% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+    <form class="form" method="post" action="{{ url_for('auth.login') }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" value="{{ username }}" autocomplete="username"
+               required minlength="3" maxlength="32" autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn" type="submit">Sign In</button>
+    </form>
+    <div class="foot">Accounts are created by an admin. Ask yours if you need one.</div>
+  </div>
+</div>
+{% endblock %}

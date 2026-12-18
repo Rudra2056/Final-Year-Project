@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Overview{% endblock %}
 
 {% set sev = [
@@ -15,16 +16,13 @@
     <h1>Overview</h1>
     <div class="sub">Last sync {{ last_sync[:16].replace('T', ' ') if last_sync else '-' }} · NVD, CISA KEV, FIRST EPSS, Exploit-DB</div>
   </div>
-  <form class="search" action="{{ url_for('cve_list') }}">
-    <input name="q" placeholder="Search CVE ID or text">
-  </form>
 </div>
 
 <div class="tiles">
-  <div class="tile"><div class="k">Total CVEs</div><div class="v num">{{ '{:,}'.format(total) }}</div><div class="foot">tracked and scored</div></div>
-  <div class="tile"><div class="k">Critical CVSS</div><div class="v num">{{ '{:,}'.format(counts.critical_cvss) }}</div><div class="foot">{{ '%.1f'|format(100 * counts.critical_cvss / total if total else 0) }}% of tracked CVEs</div></div>
-  <div class="tile"><div class="k">Known exploited</div><div class="v num">{{ '{:,}'.format(counts.kev_exploited) }}</div><div class="foot">in CISA KEV, stage S2</div></div>
-  <div class="tile"><div class="k">Priority P1</div><div class="v num">{{ '{:,}'.format(counts.p1) }}</div><div class="foot">risk band CRITICAL</div></div>
+  <div class="tile"><span class="ico">{{ icon('shield') }}</span><div class="k">Total CVEs</div><div class="v num">{{ '{:,}'.format(total) }}</div><div class="foot">tracked and scored</div></div>
+  <div class="tile"><span class="ico">{{ icon('alert') }}</span><div class="k">Critical CVSS</div><div class="v num">{{ '{:,}'.format(counts.critical_cvss) }}</div><div class="foot">{{ '%.1f'|format(100 * counts.critical_cvss / total if total else 0) }}% of tracked CVEs</div></div>
+  <div class="tile"><span class="ico">{{ icon('flame') }}</span><div class="k">Known exploited</div><div class="v num">{{ '{:,}'.format(counts.kev_exploited) }}</div><div class="foot">in CISA KEV, stage S2</div></div>
+  <div class="tile"><span class="ico">{{ icon('flag') }}</span><div class="k">Priority P1</div><div class="v num">{{ '{:,}'.format(counts.p1) }}</div><div class="foot">risk band CRITICAL</div></div>
 </div>
 
 <div class="grid two-one" style="margin-bottom:16px">

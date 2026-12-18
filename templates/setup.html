@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}First-run setup{% endblock %}
+{% block body %}
+<div class="auth-page">
+  <div class="auth-card">
+    <button class="iconbtn theme" type="button" data-toggle-theme aria-label="Switch light or dark mode">{{ icon('moon', 'show-light') }}{{ icon('sun', 'show-dark') }}</button>
+    <div class="brand"><b>Vuln</b>Chronix</div>
+    <h1>Create the first admin</h1>
+    <p class="lead">No accounts exist yet. This account will manage everyone else.</p>
+    {% if blocked %}
+      <div class="alert error" role="alert">Setup from another machine is turned off. Open this page on the server itself
+        (http://127.0.0.1), or start the app with <code>VULNCHRONIX_SETUP_TOKEN</code> set and enter that token here.</div>
+    {% else %}
+    {% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+    <form class="form" method="post" action="{{ url_for('auth.setup') }}">
+      {% if need_token %}
+      <div class="field">
+        <label for="setup_token">Setup token</label>
+        <input id="setup_token" name="setup_token" type="password" autocomplete="off" required>
+        <span class="hint">The value of VULNCHRONIX_SETUP_TOKEN on the server.</span>
+      </div>
+      {% endif %}
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" value="{{ username }}" autocomplete="username"
+               required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}" autofocus>
+        <span class="hint">3 to 32 characters: letters, digits, dot, dash or underscore.</span>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8">
+        <span class="hint">At least 8 characters.</span>
+      </div>
+      <div class="field">
+        <label for="confirm">Confirm password</label>
+        <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8">
+      </div>
+      <button class="btn" type="submit">Create admin</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

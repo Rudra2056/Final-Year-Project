@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Not allowed{% endblock %}
+{% block content %}
+<div class="page-head"><div class="titles"><h1>Not allowed</h1>
+  <div class="sub">403 · this page needs a different role, or the request came from another site.</div></div></div>
+<div class="card">
+  <div class="note" style="margin-top:0">User management is for admins only. Ask an admin if you need access.</div>
+  <a class="btn ghost" href="{{ url_for('dashboard') }}">Back to Overview</a>
+</div>
+{% endblock %}

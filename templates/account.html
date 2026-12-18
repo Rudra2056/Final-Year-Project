@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Account{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="titles">
+    <h1>Account</h1>
+    <div class="sub">Signed in as {{ current_user.username }} · {{ current_user.role }}</div>
+  </div>
+</div>
+
+<div class="grid two-one">
+  <div class="card">
+    <div class="card-head"><h2>Change password</h2></div>
+    {% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+    {% if ok %}<div class="alert ok" role="status">{{ ok }}</div>{% endif %}
+    <form class="form" method="post" action="{{ url_for('auth.account') }}">
+      <div class="field">
+        <label for="current">Current password</label>
+        <input id="current" name="current" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="field">
+        <label for="new">New password</label>
+        <input id="new" name="new" type="password" autocomplete="new-password" required minlength="8">
+        <span class="hint">At least 8 characters.</span>
+      </div>
+      <div class="field">
+        <label for="confirm">Confirm new password</label>
+        <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8">
+      </div>
+      <button class="btn" type="submit">Change password</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Your account</h2></div>
+    <div class="breakdown">
+      <div class="row"><div class="lab dim">Username</div><div class="n">{{ current_user.username }}</div></div>
+      <div class="row"><div class="lab dim">Role</div><div class="n"><span class="role {{ current_user.role }}">{{ current_user.role }}</span></div></div>
+      <div class="row"><div class="lab dim">Created</div><div class="n mono">{{ current_user.created[:16].replace('T', ' ') }}</div></div>
+      <div class="row"><div class="lab dim">Last sign-in</div><div class="n mono">{{ (current_user.last_login or '-')[:16].replace('T', ' ') }}</div></div>
+    </div>
+    <div class="note">Changing your password signs you out on every other browser. This one stays signed in.</div>
+  </div>
+</div>
+{% endblock %}

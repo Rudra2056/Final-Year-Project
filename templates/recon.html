@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Reconnaissance{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -13,10 +14,10 @@
 <div class="banner">No recon has been run. Start a scan from the CLI against the lab.</div>
 {% else %}
 <div class="tiles">
-  <div class="tile"><div class="k">Hosts up</div><div class="v num">{{ tiles.hosts }}</div><div class="foot">Nmap host discovery</div></div>
-  <div class="tile"><div class="k">Live web services</div><div class="v num">{{ tiles.web }}</div><div class="foot">WhatWeb</div></div>
-  <div class="tile"><div class="k">Open ports</div><div class="v num">{{ tiles.ports }}</div><div class="foot">Nmap -sV</div></div>
-  <div class="tile"><div class="k">Technologies</div><div class="v num">{{ tiles.tech }}</div><div class="foot">WhatWeb</div></div>
+  <div class="tile"><span class="ico">{{ icon('server') }}</span><div class="k">Hosts up</div><div class="v num">{{ tiles.hosts }}</div><div class="foot">Nmap host discovery</div></div>
+  <div class="tile"><span class="ico">{{ icon('globe') }}</span><div class="k">Live web services</div><div class="v num">{{ tiles.web }}</div><div class="foot">WhatWeb</div></div>
+  <div class="tile"><span class="ico">{{ icon('plug') }}</span><div class="k">Open ports</div><div class="v num">{{ tiles.ports }}</div><div class="foot">Nmap -sV</div></div>
+  <div class="tile"><span class="ico">{{ icon('cpu') }}</span><div class="k">Technologies</div><div class="v num">{{ tiles.tech }}</div><div class="foot">WhatWeb</div></div>
 </div>
 
 <div class="grid two-one">
