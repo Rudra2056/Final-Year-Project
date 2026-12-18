@@ -302,7 +302,7 @@ svg.i { width: 20px; height: 20px; flex: none; }
 .menu-pop form { margin: 0; }
 
 /* ---------- main ---------- */
-.main { min-width: 0; padding: 30px 30px 64px; max-width: 1640px; width: 100%; }
+.main { min-width: 0; padding: 30px 30px 64px; max-width: 1640px; width: 100%; margin-inline: auto; }
 .page-head { display: flex; align-items: flex-start; gap: 24px; margin-bottom: 24px; }
 .page-head .titles { min-width: 0; }
 h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 2px; line-height: 1.2; }
