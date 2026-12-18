@@ -28,11 +28,14 @@
 <div class="grid two-one" style="margin-bottom:16px">
   <div class="card">
     <div class="card-head"><h2>Exploitation stage</h2><span class="meta">{{ '{:,}'.format(total) }} CVEs</span></div>
-    <div class="scale">
-      <span>0</span><span>{{ (total // 4) }}</span><span>{{ (total // 2) }}</span><span>{{ (3 * total // 4) }}</span><span>{{ total }}</span>
-    </div>
+    {% set evidenced = stages.get(1,0) + stages.get(2,0) + stages.get(3,0) %}
+    <div class="barlab"><span>All tracked CVEs</span><b class="num">{{ '{:,}'.format(total) }}</b></div>
     <div class="stagebar">
       {% for s in [0,1,2,3] %}<span class="s{{ s }}" style="width:{{ 100 * (stages.get(s,0)) / total if total else 0 }}%"></span>{% endfor %}
+    </div>
+    <div class="barlab"><span>With exploitation evidence, S1 to S3</span><b class="num">{{ '{:,}'.format(evidenced) }}</b></div>
+    <div class="stagebar tall">
+      {% for s in [1,2,3] %}<span class="s{{ s }}" style="width:{{ 100 * (stages.get(s,0)) / evidenced if evidenced else 0 }}%"></span>{% endfor %}
     </div>
     <div class="stage-cards">
       {% for d in stage_defs %}
