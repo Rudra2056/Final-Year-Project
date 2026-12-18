@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% from "_macros.html" import cve_link %}
 {% block title %}EPSS trends{% endblock %}
 
@@ -24,9 +25,9 @@
 {% else %}
 
 <div class="tiles">
-  <div class="tile"><div class="k">History points</div><div class="v num">{{ '{:,}'.format(points) }}</div><div class="foot">stored EPSS observations</div></div>
-  <div class="tile"><div class="k">Distinct dates</div><div class="v num">{{ days }}{% if days < 2 %}+{% endif %}</div><div class="foot">{% if days < 2 %}need 2+ for trends{% else %}days of history{% endif %}</div></div>
-  <div class="tile"><div class="k">Rising ({{ window }}d)</div><div class="v num">{{ rising|length }}</div><div class="foot">significant increases</div></div>
+  <div class="tile"><span class="ico">{{ icon('pulse') }}</span><div class="k">History points</div><div class="v num">{{ '{:,}'.format(points) }}</div><div class="foot">stored EPSS observations</div></div>
+  <div class="tile"><span class="ico">{{ icon('calendar') }}</span><div class="k">Distinct dates</div><div class="v num">{{ days }}{% if days < 2 %}+{% endif %}</div><div class="foot">{% if days < 2 %}need 2+ for trends{% else %}days of history{% endif %}</div></div>
+  <div class="tile"><span class="ico">{{ icon('trend') }}</span><div class="k">Rising ({{ window }}d)</div><div class="v num">{{ rising|length }}</div><div class="foot">significant increases</div></div>
 </div>
 
 <div class="card" style="margin-bottom:16px">

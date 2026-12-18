@@ -22,8 +22,9 @@ VulnChronix is a CVE intelligence tool built in Python (Flask and SQLite) and ru
 | Ranking benchmark | Done - CVSS vs VulnChronix vs asset-aware, with agreement metrics |
 | Multi-source collector | Done - adds MITRE CWE/CAPEC, OWASP Top 10, GitHub advisories, OSV.dev, OpenCVE ([details](docs/SOURCES_AND_API.md)) |
 | REST API with generated keys | Done - read-only `/api/v1`, keys hashed, created and revoked from the CLI |
-| Web dashboard (Flask, read-only) | Done - thirteen sections incl. analytics, OWASP Top 10, data sources and API access |
-| Tests | 238 `unittest` tests, all passing ([report](docs/TEST_REPORT.md)) |
+| Web dashboard (Flask, read-only) | Done - thirteen sections incl. analytics, OWASP Top 10, data sources and API access; light and dark mode |
+| Dashboard sign-in and roles | Done - scrypt passwords, JWT session cookie, admin and analyst roles, lockout, Origin check |
+| Tests | 281 `unittest` tests, all passing ([report](docs/TEST_REPORT.md)) |
 
 ## How it works
 
@@ -70,6 +71,20 @@ python -m unittest -v              # run the tests
 
 Tools used by the scanning layer (preinstalled on Kali): `nmap`, `whatweb`, `nuclei`, `exploitdb`, `metasploit-framework`.
 Download the Nuclei templates once with `nuclei -update-templates`.
+
+### Dashboard sign-in
+
+The first time you open the dashboard it asks you to create an admin account.
+Do that from Kali itself (http://127.0.0.1:5000/setup). From any other machine,
+setup is refused unless the app was started with `VULNCHRONIX_SETUP_TOKEN` set,
+and that token is entered on the form.
+
+* Accounts live in `data/users.json` and the token signing key in `data/secret.key`.
+  Both are git-ignored. Delete `users.json` to start again from setup.
+* Admins add users, delete users and reset passwords at `/users`. Everyone can
+  change their own password at `/account`. Analysts get 403 on `/users`.
+* Five wrong passwords lock that username for 60 seconds.
+* `/api/v1` still uses API keys, not the sign-in cookie.
 
 Optional: a free NVD API key makes NVD requests 6× faster.
 
@@ -250,7 +265,7 @@ and start `gunicorn wsgi:app --bind 0.0.0.0:$PORT`.
 ├── report.py            PDF assessment report
 ├── app.py               Flask dashboard (core sections + analytics)
 ├── templates/, static/  dashboard pages and dark theme
-├── tests/               238 unittest tests
+├── tests/               281 unittest tests
 ├── docs/                feature docs, test report and screenshots
 └── data/                SQLite database (not committed)
 ```

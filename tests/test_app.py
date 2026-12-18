@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 import app as webapp
+from tests.helpers import signed_in_client
 import db
 import risk
 
@@ -42,7 +43,7 @@ class TestWebApp(unittest.TestCase):
                             VALUES (1, ?, 21, 'CVE-2011-2523', 'nuclei', 'confirmed', 'CVE-2011-2523')""", (HOST,))
         conn.close()
         risk.rebuild(cls.db_path)
-        cls.client = webapp.create_app(cls.db_path).test_client()
+        cls.client = signed_in_client(cls.db_path, tmpdir=cls.tmp.name)
 
     @classmethod
     def tearDownClass(cls):

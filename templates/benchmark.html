@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% from "_macros.html" import cve_link %}
 {% block title %}Ranking benchmark{% endblock %}
 
@@ -15,10 +16,10 @@
 {% else %}
 
 <div class="tiles">
-  <div class="tile"><div class="k">Matches ranked</div><div class="v num">{{ result.count }}</div><div class="foot">scan #{{ result.scan_id }}</div></div>
-  <div class="tile"><div class="k">CVSS vs VulnChronix</div><div class="v num">{{ result.spearman.cvss_vs_global if result.spearman.cvss_vs_global is not none else '-' }}</div><div class="foot">Spearman rank corr.</div></div>
-  <div class="tile"><div class="k">Top-{{ result.top_n }} overlap</div><div class="v num">{{ (result.overlap.cvss_vs_global * 100)|int if result.overlap.cvss_vs_global is not none else '-' }}%</div><div class="foot">CVSS ∩ VulnChronix</div></div>
-  <div class="tile"><div class="k">Global vs contextual</div><div class="v num">{{ result.spearman.global_vs_contextual if result.spearman.global_vs_contextual is not none else '-' }}</div><div class="foot">Spearman rank corr.</div></div>
+  <div class="tile"><span class="ico">{{ icon('layers') }}</span><div class="k">Matches ranked</div><div class="v num">{{ result.count }}</div><div class="foot">scan #{{ result.scan_id }}</div></div>
+  <div class="tile"><span class="ico">{{ icon('scale') }}</span><div class="k">CVSS vs VulnChronix</div><div class="v num">{{ result.spearman.cvss_vs_global if result.spearman.cvss_vs_global is not none else '-' }}</div><div class="foot">Spearman rank corr.</div></div>
+  <div class="tile"><span class="ico">{{ icon('target') }}</span><div class="k">Top-{{ result.top_n }} overlap</div><div class="v num">{{ (result.overlap.cvss_vs_global * 100)|int if result.overlap.cvss_vs_global is not none else '-' }}%</div><div class="foot">CVSS ∩ VulnChronix</div></div>
+  <div class="tile"><span class="ico">{{ icon('compare') }}</span><div class="k">Global vs contextual</div><div class="v num">{{ result.spearman.global_vs_contextual if result.spearman.global_vs_contextual is not none else '-' }}</div><div class="foot">Spearman rank corr.</div></div>
 </div>
 
 <div class="card" style="margin-bottom:16px">

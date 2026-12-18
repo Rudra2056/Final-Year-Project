@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="titles">
+    <h1>Users</h1>
+    <div class="sub">{{ users|length }} account{{ '' if users|length == 1 else 's' }} · admins manage users, analysts read the dashboard</div>
+  </div>
+</div>
+
+{% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+{% if ok %}<div class="alert ok" role="status">{{ ok }}</div>{% endif %}
+
+<div class="card" style="margin-bottom:24px">
+  <div class="card-head"><h2>Add a user</h2></div>
+  <form class="form inline" method="post" action="{{ url_for('auth.users_add') }}">
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" required minlength="3" maxlength="32"
+             pattern="[A-Za-z0-9._\-]{3,32}" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+    </div>
+    <div class="field">
+      <label for="role">Role</label>
+      <select id="role" name="role">
+        {% for r in roles %}<option value="{{ r }}"{% if r == 'analyst' %} selected{% endif %}>{{ r|capitalize }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn" type="submit">Add user</button>
+  </form>
+  <div class="hint" style="margin-top:12px">Usernames: 3 to 32 letters, digits, dot, dash or underscore. Passwords: at least 8 characters.</div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Accounts</h2><span class="meta">{{ users|length }} users</span></div>
+  <table>
+    <thead><tr><th>Username</th><th>Role</th><th>Created</th><th>Last sign-in</th><th class="r">Actions</th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      <tr>
+        <td class="strong">{{ u.username }}{% if u.username == current_user.username %} <span class="muted small">(you)</span>{% endif %}</td>
+        <td><span class="role {{ u.role }}">{{ u.role }}</span></td>
+        <td class="mono">{{ u.created[:16].replace('T', ' ') }}</td>
+        <td class="mono">{{ (u.last_login or '-')[:16].replace('T', ' ') }}</td>
+        <td>
+          <div class="actions">
+            <form class="rowform" method="post" action="{{ url_for('auth.users_reset', username=u.username) }}">
+              <input name="password" type="password" placeholder="New password" required minlength="8"
+                     autocomplete="new-password" aria-label="New password for {{ u.username }}">
+              <button class="btn ghost sm" type="submit">Reset password</button>
+            </form>
+            {% if u.username != current_user.username %}
+            <form class="rowform" method="post" action="{{ url_for('auth.users_delete', username=u.username) }}"
+                  onsubmit="return confirm('Delete {{ u.username }}?')">
+              <button class="btn danger sm" type="submit">Delete</button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="note">You can't delete your own account, and the last admin can't be deleted. Resetting a password signs that user out everywhere.</div>
+</div>
+{% endblock %}

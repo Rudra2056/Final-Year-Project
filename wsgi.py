@@ -11,11 +11,17 @@ database (data/demo.db).
 """
 import os
 
+from werkzeug.middleware.proxy_fix import ProxyFix
+
 import config
 from app import create_app
 
 db_path = os.environ.get("VULNCHRONIX_DB_PATH") or config.DB_PATH
 app = create_app(db_path)
+# Render ends HTTPS at its proxy and forwards plain HTTP. Trusting one
+# X-Forwarded-Proto lets the app see https, so the session cookie gets the
+# Secure flag and the CSRF Origin check compares against https://host.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1)
 
 if __name__ == "__main__":
     # Local check only; in production gunicorn imports `app` above.

@@ -1,4 +1,4 @@
-"""VulnChronix web interface (read-only).
+"""VulnChronix web interface (read-only data, behind a sign-in).
 
 Run:
     python app.py                          Kali only: http://127.0.0.1:5000
@@ -20,6 +20,7 @@ import api
 import api_keys
 import asset_risk
 import assets
+import auth_views
 import benchmark
 import config
 import collector
@@ -39,11 +40,14 @@ PAGE_SIZE = 50
 BANDS = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
 
 
-def create_app(db_path=None):
+def create_app(db_path=None, users_path=None, secret_path=None):
     app = Flask(__name__)
     app.config["DB_PATH"] = db_path or config.DB_PATH
     db.init_db(app.config["DB_PATH"])
     app.register_blueprint(api.bp)
+    # Sign-in, roles and the CSRF check (see auth_views.py). Every page below
+    # needs a signed-in user; /users is admin only.
+    auth_views.init_app(app, users_path, secret_path)
 
     def get_db():
         if "conn" not in g:

@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import app as webapp
+from tests.helpers import signed_in_client
 import assets
 import db
 import epss_history as eh
@@ -47,7 +48,7 @@ class TestFeatureViews(unittest.TestCase):
         assets.upsert(HOST, hostname="metasploitable", criticality="high",
                       exposure="internet", db_path=cls.db_path)
         remediation.set_status("CVE-2011-2523", HOST, 21, "In progress", db_path=cls.db_path)
-        cls.client = webapp.create_app(cls.db_path).test_client()
+        cls.client = signed_in_client(cls.db_path, tmpdir=cls.tmp.name)
 
     @classmethod
     def tearDownClass(cls):
