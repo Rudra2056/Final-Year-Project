@@ -260,7 +260,22 @@ def create_app(db_path=None, users_path=None, secret_path=None):
             tech.setdefault(w["url"], []).append(w)
         tiles = {"hosts": len(hosts), "web": len({w["url"] for w in web}),
                  "ports": len(services), "tech": len(web)}
-        return render_template("recon.html", scan=scan, services=services, tech=tech, tiles=tiles)
+        prev_scan, closed = _closed_since_previous(conn, scan, services)
+        return render_template("recon.html", scan=scan, services=services, tech=tech, tiles=tiles,
+                               prev_scan=prev_scan, closed=closed)
+
+    def _closed_since_previous(conn, scan, services):
+        """Ports open in the previous finished scan of the same target that this
+        scan did not see. Worked out on each page load; nothing is stored."""
+        prev = conn.execute(
+            """SELECT * FROM scans WHERE target = ? AND id < ? AND status = 'done'
+               ORDER BY id DESC LIMIT 1""", (scan["target"], scan["id"])).fetchone()
+        if not prev:
+            return None, []
+        seen = {(s["host"], s["port"], s["protocol"]) for s in services}
+        earlier = conn.execute(
+            "SELECT * FROM services WHERE scan_id = ? ORDER BY host, port", (prev["id"],)).fetchall()
+        return prev, [s for s in earlier if (s["host"], s["port"], s["protocol"]) not in seen]
 
     @app.route("/vapt")
     @app.route("/scan/<int:scan_id>/vapt", endpoint="vapt_view")

@@ -22,23 +22,37 @@
 
 <div class="grid two-one">
   <div class="card">
-    <div class="card-head"><h2>Open ports and services</h2><span class="meta">Nmap -sV</span></div>
+    <div class="card-head"><h2>Ports and services</h2><span class="meta">Nmap -sV</span></div>
     <table>
-      <thead><tr><th>Host</th><th>Port</th><th>Service</th><th>Product and version</th><th>CPE</th></tr></thead>
+      <thead><tr><th>Host</th><th>Port</th><th>State</th><th>Service</th><th>Product and version</th><th>CPE</th></tr></thead>
       <tbody>
       {% for s in services %}
         <tr>
           <td class="mono">{{ s.host }}</td>
           <td class="mono">{{ s.port }}/{{ s.protocol }}</td>
+          <td><span class="portstate open">open</span></td>
           <td class="dim">{{ s.service or '-' }}</td>
           <td>{{ [s.product, s.version]|select|join(' ') or '-' }}</td>
-          <td class="mono small dim">{{ s.cpe or '' }}</td>
+          <td class="mono small dim">{{ s.cpe or '-' }}</td>
         </tr>
       {% else %}
-        <tr><td colspan="5" class="muted">No open services.</td></tr>
+        <tr><td colspan="6" class="muted">No open services.</td></tr>
+      {% endfor %}
+      {% for s in closed %}
+        <tr class="closed-row">
+          <td class="mono">{{ s.host }}</td>
+          <td class="mono">{{ s.port }}/{{ s.protocol }}</td>
+          <td><span class="portstate closed">closed</span></td>
+          <td class="dim">{{ s.service or '-' }}</td>
+          <td>{{ [s.product, s.version]|select|join(' ') or '-' }}</td>
+          <td class="mono small dim">{{ s.cpe or '-' }}</td>
+        </tr>
       {% endfor %}
       </tbody>
     </table>
+    {% if prev_scan %}
+    <div class="note">Closed = open in scan #{{ prev_scan.id }}, not seen in this scan.</div>
+    {% endif %}
   </div>
 
   <div class="card">
