@@ -6,6 +6,9 @@ EPSS monitoring, remediation management, asset-aware risk scoring, and the ranki
 benchmark. All of them are read-only in the dashboard; the only writes are analyst
 actions made from the CLI.
 
+Two later dashboard additions are described at the end: **sign-in with admin and analyst
+roles**, and **closed ports** on the Reconnaissance page.
+
 ## Database changes
 
 All new tables use `CREATE TABLE IF NOT EXISTS`, so running `python db.py` on an
@@ -66,7 +69,7 @@ Stores EPSS scores over time so trends can be computed.
 not confirm that a specific asset is vulnerable.** The dashboard repeats this.
 
 Dashboard: `/analytics/epss` - history counts, a per-CVE trend lookup, and the
-largest 30-day risers.
+largest risers over a selectable window (2, 7, 14 or 30 days).
 
 Config (`config.py`): `EPSS_TREND_WINDOWS`, `EPSS_STABLE_BAND`, `EPSS_ALERT_DELTA`,
 the API URL/timeout/retry settings, and `EPSS_RISING_WINDOWS` / `EPSS_RISING_DEFAULT`
@@ -101,6 +104,10 @@ python remediation.py refs CVE-2011-2523
 ```
 
 Dashboard: `/remediation` - status filter, priority, and per-item detail.
+
+On the hosted demo, the three findings the lab scans confirmed are opened as real items,
+status **Open** with no notes: CVE-2012-1823 (port 80, P1), CVE-2011-2523 (port 6200, P1)
+and CVE-2004-2687 (port 3632, P2). Priorities come from `priority_for()`.
 
 ---
 
@@ -137,7 +144,8 @@ python asset_risk.py 1 --compare
 ```
 
 Dashboard: `/assets` and `/assets/<ip>` - inventory, weights, services, and the
-per-finding global-vs-contextual breakdown.
+per-finding global-vs-contextual breakdown. When there is only one asset, `/assets`
+opens its page directly; `/assets?all=1` always shows the full list.
 
 ---
 
@@ -163,12 +171,61 @@ Dashboard: `/benchmark`.
 
 ---
 
+## Dashboard sign-in and roles (`auth.py`, `auth_views.py`)
+
+Every page needs a sign-in. The vulnerability data stays read-only from the browser;
+the only things the web pages can change are user accounts and passwords.
+
+| Role | Can do |
+|---|---|
+| Analyst | see every page; change their own password (`/account`) |
+| Admin | as analyst, plus add, delete and reset users (`/users`) |
+
+- **Passwords** are stored as scrypt hashes (n=2^14, r=8, p=1, 16-byte random salt) in
+  `data/users.json`, which is git-ignored and readable by the owner only.
+- **Sessions** are signed tokens (HS256 JWT) in an `HttpOnly`, `SameSite=Strict` cookie that
+  lasts 8 hours (`SESSION_HOURS`). The signing key is in `data/secret.key` (git-ignored) or
+  `VULNCHRONIX_SECRET_KEY`.
+- **Lockout:** 5 wrong passwords in a row lock the name for 60 seconds (`LOCKOUT_ATTEMPTS`,
+  `LOCKOUT_SECONDS`). A wrong username and a wrong password give the same message.
+- **Signing out other sessions:** changing or resetting a password ends that user's other
+  sessions at once. Sign-out works only by POST.
+- **Safety rules:** an admin cannot delete their own account, and the last admin cannot be
+  deleted. Every form POST must come from the dashboard itself (`Origin` check), and the
+  return address after sign-in must be a page of the app.
+- **First run:** `/setup` creates the first admin. From another machine it needs
+  `VULNCHRONIX_SETUP_TOKEN`; once an admin exists, setup is closed.
+- **Hosted copy:** Render's free plan wipes `data/users.json` on every deploy. When the file
+  is empty, the app recreates one admin from `VULNCHRONIX_ADMIN_USER` and
+  `VULNCHRONIX_ADMIN_HASH`. Only a hash goes in the setting, made with:
+
+```bash
+python auth.py hash-password
+```
+
+The JSON API (`/api/v1`) keeps its own API keys and does not use the sign-in.
+
+---
+
+## Closed ports on the Reconnaissance page
+
+The Recon page compares a scan with the previous **finished** scan of the same target.
+Ports that were open then but are missing now are listed below the open ports as
+**closed**, with a note naming the scan compared against. Failed scans and other targets
+are skipped, and a target's first scan shows no comparison. This is worked out when the
+page loads and is never stored. The *Open ports* tile counts open ports only.
+
+---
+
 ## Limitations and future work
 
 - **Weights are heuristics.** Both the global risk weights and the contextual weights
   need validation against a labelled ground-truth set before any claim of accuracy.
 - **EPSS trends need time.** Day-over-day trends only become meaningful after several
-  daily snapshots accrue; a single snapshot shows current values only.
+  daily snapshots accrue; a single snapshot shows current values only. The hosted demo
+  database holds 31 days of real scores from the FIRST API (17 Nov - 17 Dec 2026) for the
+  602 CVEs matched in the lab scans, so their 7/14/30-day trends are filled in; the other
+  CVEs have two snapshots.
 - **Asset criticality/exposure are analyst-supplied.** Auto-discovered assets use
   defaults until reviewed, which biases their contextual score toward the mean.
 - **Advisory links are pointers, not parsed patches.** The remediation module still

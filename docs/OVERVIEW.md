@@ -68,15 +68,18 @@ signal such as "being exploited right now" can rightly outrank a higher textbook
 
 ## The dashboard
 
-Everything is shown on a clean, read-only web dashboard. The core sections are:
+Everything is shown on a web dashboard with a light and a dark theme (a toggle in the top
+bar; it follows the computer's setting on the first visit). You sign in first (see
+*Signing in* below). The dashboard only shows data: it cannot start a scan or change the
+vulnerability data. The core sections are:
 
 - **Overview** - headline numbers and the most urgent vulnerabilities.
 - **Intelligence** - the full, filterable list of vulnerabilities with their scores.
-- **Reconnaissance** - the open ports, services and web technologies found on the target.
+- **Reconnaissance** - the open ports, services and web technologies found on the target. It also lists ports that were open in the previous scan of the same machine but have since closed, so changes between scans stand out.
 - **VAPT** - the weaknesses found by the scanning tools.
 - **Assessment report** - the final picture: which vulnerabilities are confirmed, likely or unverified on the target. This report can also be exported as a PDF, from the dashboard or the command line.
 
-An **Analytics** group adds five more views:
+An **Analytics** group adds six more views:
 
 - **Time-gap analysis** - how long vulnerabilities take to go from published, to having a public exploit, to being listed as exploited-in-the-wild.
 - **EPSS trends** - how the exploitation-probability of each vulnerability is changing over time, and which are rising fastest. The "biggest risers" window is selectable (2 / 7 / 14 / 30 days), so movement shows up as soon as a couple of daily snapshots exist.
@@ -86,6 +89,18 @@ An **Analytics** group adds five more views:
 - **OWASP Top 10** - how many vulnerabilities fall in each OWASP category, with a click-through to the list.
 
 Each vulnerability's page now also shows its weakness type, OWASP category, the attack patterns that target it, and the fixed versions published by GitHub and OSV.
+
+### Signing in
+
+The dashboard needs a username and password. There are two roles:
+
+- **Analyst** - can see every page.
+- **Admin** - can also add and remove users and reset their passwords.
+
+The first time it runs, the dashboard asks for the first admin account. Everyone can change
+their own password on the **Account** page. Passwords are never stored, only a scrambled
+fingerprint of each one (a hash). After five wrong passwords in a row the account is locked
+for a minute, and a sign-in lasts eight hours.
 
 ## The advanced features, in plain words
 
@@ -183,13 +198,21 @@ the one practice machine on the private lab network and refuses any other addres
 enforced in code and checked by automated tests, so it cannot accidentally scan anything it
 should not.
 
+The dashboard is protected too. Pages need a sign-in, and only admins can manage users.
+Changing a password signs out that account's other sessions. Forms are refused if they are
+sent from another website, so a malicious page cannot act through a signed-in browser.
+
 ## How it is built and tested
 
-- **Technology:** Python 3, the Flask web framework, an SQLite database, and custom styling for the dashboard.
+- **Technology:** Python 3, the Flask web framework, an SQLite database, and custom light and dark themes for the dashboard.
 - **Security tools used:** Nmap and WhatWeb for reconnaissance; Nuclei and a security-header check for the VAPT layer.
-- **Tested:** 238 automated tests, all passing, plus live end-to-end runs against the lab.
+- **Tested:** 306 automated tests, all passing, plus live end-to-end runs against the lab (see the [test report](TEST_REPORT.md)).
 - **Shared:** the code and documentation are on GitHub.
-- **Hosted:** the read-only dashboard runs live on Render (free tier, served by gunicorn) at https://vulnchronix.onrender.com, backed by a small committed demo database so it shows real content without the 150 MB working database.
+- **Hosted:** the read-only dashboard runs live on Render (free tier, served by gunicorn) at https://vulnchronix.onrender.com, backed by a small committed demo database (about 10 MB) so it shows real content without the
+  roughly 390 MB working database. Everything in it is copied from the real data, nothing is made up:
+  31 days of real EPSS history (17 Nov - 17 Dec 2026) for the 602 vulnerabilities matched in the lab scans, and the three findings the lab scans confirmed
+  opened as remediation items with status Open. Render wipes its disk on every deploy, so the admin
+  account is recreated from two Render settings (a username and a password hash) when the site starts.
 
 ## Limitations and future work
 
