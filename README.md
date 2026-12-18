@@ -24,7 +24,7 @@ VulnChronix is a CVE intelligence tool built in Python (Flask and SQLite) and ru
 | REST API with generated keys | Done - read-only `/api/v1`, keys hashed, created and revoked from the CLI |
 | Web dashboard (Flask, read-only) | Done - eleven sections incl. analytics and OWASP Top 10; light and dark mode |
 | Dashboard sign-in and roles | Done - scrypt passwords, JWT session cookie, admin and analyst roles, lockout, Origin check |
-| Tests | 281 `unittest` tests, all passing ([report](docs/TEST_REPORT.md)) |
+| Tests | 306 `unittest` tests, all passing ([report](docs/TEST_REPORT.md)) |
 
 ## How it works
 
