@@ -362,6 +362,10 @@ def create_app(db_path=None, users_path=None, secret_path=None):
     @app.route("/assets")
     def assets_view():
         inv = assets.list_assets(app.config["DB_PATH"])
+        # With a single asset the list is one row: open its page instead.
+        # ?all=1 always shows the list (the asset page links back with it).
+        if len(inv) == 1 and not request.args.get("all"):
+            return redirect(url_for("asset_detail", ip=inv[0]["ip"]))
         return render_template("assets.html", assets=inv)
 
     @app.route("/assets/<ip>")

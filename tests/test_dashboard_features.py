@@ -82,10 +82,26 @@ class TestFeatureViews(unittest.TestCase):
         self.assertIn("Rising (30d)", html)
 
     def test_assets_view_and_detail(self):
-        self.assertIn(HOST, self.get("/assets"))
+        self.assertIn(HOST, self.get("/assets?all=1"))
         detail = self.get("/assets/" + HOST)
         self.assertIn("Asset-aware risk", detail)
         self.assertIn("metasploitable", detail)
+
+    def test_single_asset_opens_its_page(self):
+        r = self.client.get("/assets")
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r.headers["Location"].endswith("/assets/" + HOST))
+        # The asset page links back to the full list, which does not redirect.
+        self.assertIn('href="/assets?all=1"', self.get("/assets/" + HOST))
+
+    def test_sidebar_groups(self):
+        html = self.get("/assets?all=1")
+        self.assertNotIn("Intelligence sources", html)
+        analytics = html.split('aria-label="Analytics"')[1].split("</nav>")[0]
+        self.assertIn("OWASP Top 10", analytics)
+
+    def test_recon_links_to_scan_list(self):
+        self.assertIn('href="/scans"', self.get("/recon"))
 
     def test_unknown_asset_404(self):
         self.get("/assets/10.0.0.9", 404)

@@ -9,7 +9,7 @@
     <div class="sub">{{ asset.hostname or 'no hostname' }} · {{ asset.os or 'OS unknown' }}
       {% if not asset.reviewed %}· <span class="pri medium">default values, not reviewed</span>{% endif %}</div>
   </div>
-  <a class="btn" href="{{ url_for('assets_view') }}">All assets</a>
+  <a class="btn" href="{{ url_for('assets_view', all=1) }}">All assets</a>
 </div>
 
 <div class="grid two-one" style="margin-bottom:16px">

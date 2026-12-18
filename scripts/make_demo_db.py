@@ -11,12 +11,14 @@ Kept:
   - the top N CVEs by risk score,
   - the full scan records (services, fingerprints, findings, correlations) for SCANS,
   - the asset inventory,
-  - a couple of sample remediation items so that view is not empty,
   - CWE links, package advisories and OpenCVE records for the kept CVEs, the full
     MITRE CWE / CAPEC / OWASP catalogues and the collector status.
 
 API keys are never copied: a hosted site gets its keys from the
 VULNCHRONIX_API_KEY_HASHES environment variable instead.
+
+Remediation items are copied as they are in the full database (opened on Kali
+with `python remediation.py`); none are made up here.
 
 No values are altered or invented; rows are copied verbatim from the full database.
 
@@ -31,18 +33,11 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config  # noqa: E402
 import db  # noqa: E402
-import remediation  # noqa: E402
 
 SRC = str(config.DB_PATH)
 DST = os.path.join(str(config.DATA_DIR), "demo.db")
 SCANS = (2, 3)            # the host-only Metasploitable 2 scans
 TOP_BY_RISK = 500
-
-# A few confirmed findings to seed the remediation view with (verbatim lab results).
-SEED_REMEDIATION = [
-    ("CVE-2012-1823", "192.168.56.101", 80, "In progress", "PHP-CGI RCE confirmed; patch scheduled"),
-    ("CVE-2004-2687", "192.168.56.101", 3632, "Under review", "distcc RCE confirmed; assessing exposure"),
-]
 
 
 def build():
@@ -78,16 +73,14 @@ def build():
         con.execute(f"INSERT INTO {t} SELECT * FROM src.{t} WHERE {col} IN ({scan_list})")
 
     con.execute("INSERT INTO assets SELECT * FROM src.assets")
+    for t in ("remediation", "remediation_history"):
+        con.execute(f"INSERT INTO {t} SELECT * FROM src.{t}")
 
     # Reference catalogues (not CVE-specific) and the collector status, copied whole.
     for t in ("cwe", "cwe_parent", "capec", "cwe_capec", "owasp_category", "cwe_owasp", "source_status"):
         con.execute(f"INSERT INTO {t} SELECT * FROM src.{t}")
     con.commit()
     con.close()
-
-    # Seed sample remediation items (recorded through the normal workflow).
-    for cve, host, port, status, note in SEED_REMEDIATION:
-        remediation.set_status(cve, host, port, status, note=note, db_path=DST)
 
     # Compact.
     con = sqlite3.connect(DST)

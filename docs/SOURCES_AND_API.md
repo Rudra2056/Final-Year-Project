@@ -163,7 +163,7 @@ curl -H "Authorization: Bearer $VULNCHRONIX_KEY" "http://127.0.0.1:5000/api/v1/c
 
 ## Dashboard additions
 
-A new **Intelligence sources** group in the sidebar:
+A new page in the sidebar's **Analytics** group:
 
 - **OWASP Top 10** (`/owasp`): CVE count per category for 2021 or 2025 RC, how many
   are direct, the most common weaknesses, and coverage (how many CVEs have a CWE and

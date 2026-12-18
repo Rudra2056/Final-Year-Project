@@ -83,9 +83,6 @@ An **Analytics** group adds five more views:
 - **Assets & risk** - an inventory of the machines, and a second, context-aware risk score that weighs how exposed and important each machine is.
 - **Remediation** - the fix-management workflow: each finding's status, priority and links to the vendor's advisory. Analysts update it from the command line; the dashboard only displays it.
 - **Ranking benchmark** - a side-by-side comparison of ranking by raw CVSS, by VulnChronix's risk score, and by the context-aware score.
-
-An **Intelligence sources** group adds one more:
-
 - **OWASP Top 10** - how many vulnerabilities fall in each OWASP category, with a click-through to the list.
 
 Each vulnerability's page now also shows its weakness type, OWASP category, the attack patterns that target it, and the fixed versions published by GitHub and OSV.

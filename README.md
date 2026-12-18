@@ -200,7 +200,7 @@ python app.py                          # http://127.0.0.1:5000 (Kali only)
 python app.py --host 192.168.56.10     # also reachable from the Windows host over host-only
 ```
 
-The dashboard is a dark, read-only view with a sidebar. Alongside the core sections (Overview, Intelligence, Reconnaissance, VAPT, Assessment report) an **Analytics** group adds Time-gap analysis, EPSS trends, Assets & risk, Remediation and a Ranking benchmark, and an **Intelligence sources** group adds OWASP Top 10. Each CVE page also shows its CWE, OWASP category, CAPEC attack patterns and fixed versions from GitHub and OSV. Writes (remediation status, asset values) happen only from the CLI; the browser never changes data or launches a scan. Figures below are from a live run against Metasploitable 2.
+The dashboard is a dark, read-only view with a sidebar. Alongside the core sections (Overview, Intelligence, Reconnaissance, VAPT, Assessment report) an **Analytics** group adds Time-gap analysis, EPSS trends, Assets & risk, Remediation, a Ranking benchmark and OWASP Top 10. Each CVE page also shows its CWE, OWASP category, CAPEC attack patterns and fixed versions from GitHub and OSV. Writes (remediation status, asset values) happen only from the CLI; the browser never changes data or launches a scan. Figures below are from a live run against Metasploitable 2.
 
 <details>
 <summary>Dashboard screenshots</summary>

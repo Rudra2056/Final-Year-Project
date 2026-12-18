@@ -8,6 +8,7 @@
     {% if scan %}<div class="sub">Job #{{ scan.id }} · {{ scan.target }} · {{ scan.started_at[:16].replace('T',' ') }}{% if scan.finished_at %} to {{ scan.finished_at[11:16] }}{% endif %}</div>
     {% else %}<div class="sub">No scans yet</div>{% endif %}
   </div>
+  {% if scan %}<a class="btn" href="{{ url_for('scan_list') }}">All scans</a>{% endif %}
 </div>
 
 {% if not scan %}
