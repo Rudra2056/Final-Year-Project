@@ -84,11 +84,9 @@ An **Analytics** group adds five more views:
 - **Remediation** - the fix-management workflow: each finding's status, priority and links to the vendor's advisory. Analysts update it from the command line; the dashboard only displays it.
 - **Ranking benchmark** - a side-by-side comparison of ranking by raw CVSS, by VulnChronix's risk score, and by the context-aware score.
 
-An **Intelligence sources** group adds three more:
+An **Intelligence sources** group adds one more:
 
 - **OWASP Top 10** - how many vulnerabilities fall in each OWASP category, with a click-through to the list.
-- **Data sources** - every source, when it last ran, whether it worked, and which optional keys are set.
-- **API access** - the API keys that exist (shown masked, never in full) and how much each has been used.
 
 Each vulnerability's page now also shows its weakness type, OWASP category, the attack patterns that target it, and the fixed versions published by GitHub and OSV.
 

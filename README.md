@@ -22,7 +22,7 @@ VulnChronix is a CVE intelligence tool built in Python (Flask and SQLite) and ru
 | Ranking benchmark | Done - CVSS vs VulnChronix vs asset-aware, with agreement metrics |
 | Multi-source collector | Done - adds MITRE CWE/CAPEC, OWASP Top 10, GitHub advisories, OSV.dev, OpenCVE ([details](docs/SOURCES_AND_API.md)) |
 | REST API with generated keys | Done - read-only `/api/v1`, keys hashed, created and revoked from the CLI |
-| Web dashboard (Flask, read-only) | Done - thirteen sections incl. analytics, OWASP Top 10, data sources and API access; light and dark mode |
+| Web dashboard (Flask, read-only) | Done - eleven sections incl. analytics and OWASP Top 10; light and dark mode |
 | Dashboard sign-in and roles | Done - scrypt passwords, JWT session cookie, admin and analyst roles, lockout, Origin check |
 | Tests | 281 `unittest` tests, all passing ([report](docs/TEST_REPORT.md)) |
 
@@ -200,7 +200,7 @@ python app.py                          # http://127.0.0.1:5000 (Kali only)
 python app.py --host 192.168.56.10     # also reachable from the Windows host over host-only
 ```
 
-The dashboard is a dark, read-only view with a sidebar. Alongside the core sections (Overview, Intelligence, Reconnaissance, VAPT, Assessment report) an **Analytics** group adds Time-gap analysis, EPSS trends, Assets & risk, Remediation and a Ranking benchmark, and an **Intelligence sources** group adds OWASP Top 10, Data sources and API access (keys shown masked). Each CVE page also shows its CWE, OWASP category, CAPEC attack patterns and fixed versions from GitHub and OSV. Writes (remediation status, asset values) happen only from the CLI; the browser never changes data or launches a scan. Figures below are from a live run against Metasploitable 2.
+The dashboard is a dark, read-only view with a sidebar. Alongside the core sections (Overview, Intelligence, Reconnaissance, VAPT, Assessment report) an **Analytics** group adds Time-gap analysis, EPSS trends, Assets & risk, Remediation and a Ranking benchmark, and an **Intelligence sources** group adds OWASP Top 10. Each CVE page also shows its CWE, OWASP category, CAPEC attack patterns and fixed versions from GitHub and OSV. Writes (remediation status, asset values) happen only from the CLI; the browser never changes data or launches a scan. Figures below are from a live run against Metasploitable 2.
 
 <details>
 <summary>Dashboard screenshots</summary>

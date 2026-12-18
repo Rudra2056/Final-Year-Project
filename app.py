@@ -17,13 +17,11 @@ import math
 from flask import Flask, Response, abort, g, redirect, render_template, request, url_for
 
 import api
-import api_keys
 import asset_risk
 import assets
 import auth_views
 import benchmark
 import config
-import collector
 import correlate
 import cve_info
 import db
@@ -429,29 +427,6 @@ def create_app(db_path=None, users_path=None, secret_path=None):
                                editions=list(config.OWASP_VIEWS),
                                default_edition=config.OWASP_DEFAULT_EDITION,
                                max_total=max([c["total"] for c in cats] or [0]))
-
-    @app.route("/sources")
-    def sources_view():
-        conn = get_db()
-        counts = {
-            "cwe_links": conn.execute("SELECT COUNT(*) FROM cve_cwe").fetchone()[0],
-            "cwe": conn.execute("SELECT COUNT(*) FROM cwe").fetchone()[0],
-            "capec": conn.execute("SELECT COUNT(*) FROM capec").fetchone()[0],
-            "advisories": conn.execute("SELECT COUNT(*) FROM advisories").fetchone()[0],
-            "fixed": conn.execute(
-                "SELECT COUNT(DISTINCT cve_id) FROM advisories WHERE fixed_version IS NOT NULL").fetchone()[0],
-            "opencve": conn.execute("SELECT COUNT(*) FROM opencve").fetchone()[0],
-        }
-        return render_template("sources.html", sources=collector.status(app.config["DB_PATH"]),
-                               creds=collector.credentials(), counts=counts)
-
-    @app.route("/api-access")
-    def api_view():
-        keys = api_keys.list_keys(app.config["DB_PATH"])
-        return render_template("api_access.html", keys=keys,
-                               env_keys=len(api_keys.env_keys()),
-                               rate=config.API_RATE_LIMIT_PER_MIN,
-                               base=request.host_url.rstrip("/"))
 
     @app.errorhandler(404)
     def not_found(_e):

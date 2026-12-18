@@ -7,8 +7,9 @@ This document covers the second set of additions:
    GitHub Security Advisories, OSV.dev and OpenCVE;
 2. a read-only **REST API** (`/api/v1`) protected by **API keys** that VulnChronix
    generates itself;
-3. three dashboard pages (**OWASP Top 10**, **Data sources**, **API access**) and new
-   sections on each CVE page.
+3. an **OWASP Top 10** dashboard page and new sections on each CVE page. (The
+   Data sources and API access pages were removed on 2026-12-18; the same
+   information is in `GET /api/v1/sources` and `python api_keys.py list`.)
 
 The safety rules are unchanged. The dashboard and the API only read. Scans still run
 from the command line behind the lab scope guard; neither the API nor the dashboard
@@ -96,9 +97,9 @@ python collector.py --cve CVE-2021-44228    # enrich one CVE from GitHub, OSV an
 Run order: `nvd, kev, epss, exploits, mitre, cwe-links, ghsa, osv, opencve, risk`.
 One source failing is recorded as `error` and the rest still run. Every outcome
 (time, status, record count, message, duration) is stored in `source_status` and
-shown on the **Data sources** page. Running a source's own command (for example
+returned by `GET /api/v1/sources`. Running a source's own command (for example
 `python nvd_client.py --days 7` or `python kev_client.py`) records its run there too,
-so the page is right whichever way a source was run.
+so the status is right whichever way a source was run.
 
 Each source module can also be run on its own, for example
 `python ghsa_client.py CVE-2021-44228` or `python owasp.py --cve CVE-2021-44228`.
@@ -120,8 +121,7 @@ python api_keys.py revoke 3
   needed because the key is long and random, not a guessable password.
 - Each key records when it was created, when it was last used, how many requests it
   made, and when it was revoked.
-- Keys are managed only from the CLI. The **API access** page lists them masked and
-  has no buttons or forms.
+- Keys are managed and listed only from the CLI; the dashboard does not show them.
 - **Hosted site:** the demo database never contains keys. A hosted deployment can
   accept keys through the environment variable `VULNCHRONIX_API_KEY_HASHES`
   (comma-separated `name:sha256hex`, printed by `create --show-hash`).
@@ -168,10 +168,6 @@ A new **Intelligence sources** group in the sidebar:
 - **OWASP Top 10** (`/owasp`): CVE count per category for 2021 or 2025 RC, how many
   are direct, the most common weaknesses, and coverage (how many CVEs have a CWE and
   how many map to OWASP). Each category links to the Intelligence list filtered to it.
-- **Data sources** (`/sources`): every source with its last run, status, record count
-  and message; record totals; which optional keys are set.
-- **API access** (`/api-access`): masked keys with usage, the endpoint list and a
-  curl example.
 
 Each **CVE page** now also shows: OWASP category (and the parent CWE when mapped
 through one), CWEs with MITRE names and which source listed each, CAPEC attack

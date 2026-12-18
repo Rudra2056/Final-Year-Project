@@ -163,17 +163,20 @@ class TestPages(ApiCase):
                          headers={"Origin": ORIGIN})
 
     def test_new_pages_render(self):
-        for path in ("/owasp", "/owasp?edition=2025", "/owasp?edition=bogus", "/sources", "/api-access"):
+        for path in ("/owasp", "/owasp?edition=2025", "/owasp?edition=bogus"):
             self.assertEqual(self.client.get(path).status_code, 200, path)
 
-    def test_api_page_masks_keys(self):
-        html = self.client.get("/api-access").get_data(as_text=True)
-        self.assertIn(self.row["prefix"], html)
-        self.assertNotIn(self.key, html)
-        self.assertIn("tester", html)
+    def test_removed_pages_are_gone(self):
+        # Data sources and API access pages were dropped; the JSON API stays.
+        for path in ("/sources", "/api-access"):
+            self.assertEqual(self.client.get(path).status_code, 404, path)
+        html = self.client.get("/owasp").get_data(as_text=True)
+        self.assertNotIn("Data sources", html)
+        self.assertNotIn("API access", html)
+        self.assertEqual(self.get("/api/v1/sources", key=self.key).status_code, 200)
 
     def test_pages_offer_no_key_or_scan_forms(self):
-        for path in ("/api-access", "/sources", "/owasp"):
+        for path in ("/owasp",):
             html = self.client.get(path).get_data(as_text=True).lower()
             # Only the page body counts: the shared top bar has the search box
             # and the sign-out button, neither of which touches keys or scans.

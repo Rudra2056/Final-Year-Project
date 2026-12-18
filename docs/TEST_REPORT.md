@@ -403,7 +403,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_rejected_token_is_reported_as_error` | A rejected OpenCVE token is reported as an error. |
 | `test_one_failing_source_does_not_stop_the_others` | One failing source is recorded as `error` and the collector carries on. |
 | `test_target_cves_puts_scan_matches_first` | Per-CVE sources ask about lab scan matches first. |
-| `test_standalone_run_is_recorded` | A source run from its own command is recorded on the Data sources page. |
+| `test_standalone_run_is_recorded` | A source run from its own command is recorded in the source status table. |
 | `test_standalone_failure_is_recorded_and_still_raised` | A failed standalone run is recorded as `error` and the error is still raised. |
 | `test_status_write_problem_never_breaks_the_command` | If the status cannot be saved, the command itself still succeeds. |
 | `test_kev_command_records_its_run` | `kev_client.py` records its catalogue version and entry count. |
@@ -427,9 +427,9 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_list_filters_and_bounded_paging` | List filters (KEV, OWASP) work and page size is capped; bad page values do not crash. |
 | `test_rate_limit` | Requests over the per-minute limit get 429. |
 | `test_sources_never_expose_secret_values` | The sources endpoint never contains a token value. |
-| `test_new_pages_render` | The OWASP, Data sources and API access pages render, including with an invalid edition. |
-| `test_api_page_masks_keys` | The API access page shows only the key prefix, never the full key. |
-| `test_pages_offer_no_key_or_scan_forms` | The new pages contain no forms (keys and scans stay CLI-only). |
+| `test_new_pages_render` | The OWASP page renders, including with an invalid edition. |
+| `test_removed_pages_are_gone` | The removed Data sources and API access pages return 404 and are not in the sidebar; the JSON API still works. |
+| `test_pages_offer_no_key_or_scan_forms` | The OWASP page contains no forms (keys and scans stay CLI-only). |
 | `test_cve_page_shows_owasp_cwe_and_fix` | The CVE page shows the OWASP category, CWE, fixed version and advisory id. |
 | `test_intelligence_owasp_filter` | The Intelligence list filters by OWASP category. |
 
