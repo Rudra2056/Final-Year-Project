@@ -4,7 +4,7 @@
 - **Date:** 2026-12-18
 - **Command:** `python -m unittest -v` (from the project root)
 - **Python:** 3.14.10
-- **Result:** **238 tests, 238 passed, 0 failed, 0 errors (~2.2s)**
+- **Result:** **306 tests, 306 passed, 0 failed, 0 errors (~8s)**
 
 ## 1. Introduction
 
@@ -28,7 +28,9 @@ Testing is organised at two levels: an automated unit and integration suite
 - **Negative and failure testing:** malformed input, empty downloads, network errors and retry
   limits are tested, not only the happy path.
 - **Security controls tested directly:** the scope guard, the server bind guard, command
-  construction (no shell) and HTML output escaping each have dedicated tests.
+  construction (no shell), HTML output escaping, and the dashboard sign-in (password hashing,
+  lockout, signed session tokens, admin/analyst roles and the cross-site request check)
+  each have dedicated tests. Sign-in tests use throwaway user and key files, never the real ones.
 - **Live testing:** the full pipeline is run against Metasploitable 2 on an isolated host-only network.
 
 ## 3. Test environment
@@ -46,11 +48,11 @@ Testing is organised at two levels: an automated unit and integration suite
 
 | Metric | Result |
 |---|---|
-| Test modules | 22 |
-| Test methods | 238 |
-| Passed | 238 |
+| Test modules | 25 |
+| Test methods | 306 |
+| Passed | 306 |
 | Failed / errors | 0 |
-| Run time | ~2.3 seconds |
+| Run time | ~8 seconds (most of it is the deliberately slow scrypt password hashing) |
 | Command | `python -m unittest -v` |
 
 ## 5. Coverage by module
@@ -76,10 +78,13 @@ Testing is organised at two levels: an automated unit and integration suite
 | `test_assets.py` | Asset inventory (Feature 4) | 8 |
 | `test_asset_risk.py` | Asset-aware risk scoring (Feature 4) | 10 |
 | `test_benchmark.py` | CVSS vs VulnChronix vs asset-aware ranking | 4 |
-| `test_dashboard_features.py` | Dashboard views for the four new features | 9 |
+| `test_dashboard_features.py` | Dashboard views for the four new features | 12 |
 | `test_sources.py` | Multi-source collector (MITRE, OWASP, GitHub, OSV, OpenCVE) | 27 |
 | `test_api.py` | API keys, REST API and the new dashboard pages | 19 |
-| **Total** | | **238** |
+| `test_auth.py` | Sign-in, sessions and admin/analyst roles | 43 |
+| `test_admin_restore.py` | Restoring the admin account after a hosted redeploy | 14 |
+| `test_recon_closed.py` | Ports closed since the previous scan (Recon page) | 8 |
+| **Total** | | **306** |
 
 ## 6. Detailed test cases
 
@@ -363,7 +368,7 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_compare_reports_agreement_metrics` | Overlap and Spearman agreement metrics are reported. |
 | `test_spearman_none_when_too_few` | Spearman is `None` when there are too few items. |
 
-### test_dashboard_features.py - Dashboard views for the new features - 9 tests
+### test_dashboard_features.py - Dashboard views for the new features - 12 tests
 
 | Test | What it verifies |
 |---|---|
@@ -376,6 +381,9 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_benchmark_view` | The benchmark page renders. |
 | `test_still_no_scan_launching_endpoint` | The new views add no endpoint that can launch a scan (still read-only). |
 | `test_epss_rising_window_is_configurable` | The EPSS risers window follows `?window=`, and an invalid value falls back to the default. |
+| `test_single_asset_opens_its_page` | With only one asset, `/assets` goes straight to its page, which links back to the full list (`/assets?all=1`). |
+| `test_sidebar_groups` | The sidebar no longer has an "Intelligence sources" group; OWASP Top 10 sits under Analytics. |
+| `test_recon_links_to_scan_list` | The Recon page links to the list of all scans. |
 
 ### test_sources.py - Multi-source collector - 27 tests
 
@@ -433,6 +441,93 @@ Each test method and what it verifies. Test names are verbatim so each row trace
 | `test_cve_page_shows_owasp_cwe_and_fix` | The CVE page shows the OWASP category, CWE, fixed version and advisory id. |
 | `test_intelligence_owasp_filter` | The Intelligence list filters by OWASP category. |
 
+### test_auth.py - Sign-in, sessions and roles - 43 tests
+
+| Test | What it verifies |
+|---|---|
+| `test_hash_format_and_settings` | Passwords are stored as `scrypt$16384$8$1$<salt>$<hash>` with a 16-byte salt and never as plain text. |
+| `test_same_password_gets_a_different_salt` | Hashing the same password twice gives two different hashes. |
+| `test_verify` | The right password verifies; a wrong password, a garbage value or another algorithm does not. |
+| `test_compare_is_constant_time` | The hash comparison uses `hmac.compare_digest` (no timing leak). |
+| `test_file_holds_only_the_agreed_fields_and_no_password` | The user file holds only username, hash, role, password version and dates, never the password, and is readable by the owner only (mode 600). Usernames are stored in lower case. |
+| `test_rules` | Usernames must be 3-32 plain characters; passwords at least 8 characters; role admin or analyst; names are unique regardless of case. |
+| `test_first_admin_only_once` | The first-admin step can run only once. |
+| `test_set_password_bumps_pwv` | Changing a password raises its version number and the new password works. |
+| `test_cannot_delete_self` | An admin cannot delete their own account. |
+| `test_last_admin_cannot_be_deleted` | The last admin cannot be deleted; with a second admin, one can be removed. |
+| `test_success_sets_last_login` | A successful sign-in records the last-login time. |
+| `test_wrong_user_and_wrong_password_say_the_same_thing` | A wrong username and a wrong password give the same message, so names cannot be guessed. |
+| `test_five_wrong_passwords_lock_for_60_seconds` | Five wrong passwords lock the account for 60 seconds, even against the right password; a success before that resets the count. |
+| `test_unknown_usernames_lock_the_same_way` | Unknown usernames lock the same way, so the lock message reveals nothing. |
+| `test_claims` | The session token carries username, role and password version, and lasts 8 hours. |
+| `test_valid_token` | A valid token identifies the user. |
+| `test_expired_token_is_refused` | An expired token is refused. |
+| `test_wrong_secret_or_tampered_or_none_alg_is_refused` | Tokens signed with another key, edited, using the unsigned `none` algorithm, or empty are refused. |
+| `test_password_change_revokes_old_tokens` | Changing a password makes older tokens invalid. |
+| `test_deleted_user_token_is_refused` | A deleted user's token stops working. |
+| `test_secret_is_made_once_and_kept_private` | The signing key is created once, reused after, 64 characters long, and owner-readable only. |
+| `test_everything_goes_to_setup_until_an_admin_exists` | Until an admin exists, every page sends you to `/setup`. |
+| `test_setup_creates_the_first_admin_and_signs_in` | Setup creates the first admin and signs them in; after that it is closed and cannot add another admin. |
+| `test_remote_setup_needs_the_setup_token` | Setup from another machine is off unless a setup token is set, and then needs the correct token. |
+| `test_login_success_sets_a_strict_httponly_cookie` | Signing in sets a session cookie marked `HttpOnly` and `SameSite=Strict`. |
+| `test_login_failure_same_message_and_no_cookie` | A failed sign-in returns 401 with the same message for either mistake and sets no cookie. |
+| `test_lockout_through_the_page` | The lockout also works through the sign-in page. |
+| `test_pages_redirect_to_login_with_safe_next` | A signed-out visit goes to sign-in and returns to the requested page (with its filters) afterwards. |
+| `test_next_cannot_leave_the_app` | The return address cannot point to another site, `javascript:`, an unknown page or `/logout` (open-redirect check). |
+| `test_api_without_sign_in_or_key_is_401_json` | The JSON API without a key or sign-in answers 401 in JSON. |
+| `test_json_request_without_sign_in_is_401_json` | A JSON request to a page while signed out gets a 401 JSON error, not a redirect. |
+| `test_expired_cookie_sends_you_to_login` | An expired session cookie sends you back to sign-in. |
+| `test_logout_is_post_only_and_clears_the_cookie` | Sign-out works only by POST and clears the cookie. |
+| `test_analyst_gets_403_on_users` | An analyst gets 403 on user management and cannot add, delete or reset users. |
+| `test_admin_adds_resets_and_deletes` | An admin can add, reset and delete users. |
+| `test_admin_cannot_delete_self_through_the_page` | An admin cannot delete their own account through the page (400). |
+| `test_reset_by_admin_ends_the_users_sessions` | When an admin resets a user's password, that user is signed out at once. |
+| `test_change_needs_the_current_password` | Changing your password needs the current one. |
+| `test_change_ends_other_sessions_but_keeps_this_one` | Changing your password signs out your other sessions but keeps the current one. |
+| `test_short_new_password_is_refused` | A new password under 8 characters is refused. |
+| `test_post_without_or_with_foreign_origin_is_403` | A form POST with no `Origin` or another site's `Origin` is refused (403). |
+| `test_cross_site_admin_action_is_refused_even_when_signed_in` | Another site cannot add a user through a signed-in admin's browser (cross-site request forgery check). |
+| `test_same_origin_post_is_allowed` | A POST from the dashboard itself is allowed. |
+
+### test_admin_restore.py - Restoring the admin after a hosted redeploy - 14 tests
+
+The hosted copy runs on a server whose disk is wiped on each deploy, so the user file is lost.
+When it is empty, the app recreates one admin from the `VULNCHRONIX_ADMIN_USER` and
+`VULNCHRONIX_ADMIN_HASH` settings. These tests cover that step.
+
+| Test | What it verifies |
+|---|---|
+| `test_restores_admin_into_empty_store` | With an empty user file, the admin is recreated with the given hash and the password works. |
+| `test_restored_admin_can_sign_in` | The restored admin can sign in. |
+| `test_does_nothing_when_users_exist` | If any user exists, nothing is changed. |
+| `test_runs_once_per_empty_store` | Running it twice adds only one admin. |
+| `test_nothing_set_does_nothing` | With neither setting present, nothing happens. |
+| `test_only_one_setting_is_refused_with_warning` | With only one of the two settings, nothing is created and a warning is printed. |
+| `test_plain_password_instead_of_hash_is_refused` | A plain password put where the hash belongs is refused with a warning. |
+| `test_malformed_hash_is_refused` | Malformed hashes (wrong field count, algorithm, number or salt) are refused. |
+| `test_bad_username_is_refused` | An invalid username is refused. |
+| `test_hash_never_printed` | The hash is never printed to the console or logs. |
+| `test_app_start_restores_admin_and_skips_setup` | When the app starts with the settings, setup is skipped and the admin can sign in. |
+| `test_app_start_without_settings_still_shows_setup` | Without the settings, the first-run setup page still appears. |
+| `test_prints_a_hash_that_verifies` | `python auth.py hash-password` prints a hash that verifies against the typed password. |
+| `test_mismatch_and_short_password_fail` | The command fails if the two typed passwords differ or are too short. |
+
+### test_recon_closed.py - Ports closed since the previous scan - 8 tests
+
+The Recon page lists ports that were open in the previous successful scan of the same
+target but are missing now. This is worked out when the page loads and is never stored.
+
+| Test | What it verifies |
+|---|---|
+| `test_port_missing_since_previous_scan_is_closed` | A port open in the previous scan but missing now is shown as closed, naming that scan. |
+| `test_skips_failed_scan_and_other_target` | Failed scans and scans of other targets are not used for the comparison. |
+| `test_first_scan_of_target_has_no_closed_rows_or_note` | A target's first scan shows no closed ports and no comparison note. |
+| `test_nothing_closed_shows_note_but_no_closed_rows` | When nothing closed, the note names the scan compared against but no closed rows appear. |
+| `test_open_ports_tile_counts_open_only` | The "Open ports" tile counts open ports only. |
+| `test_latest_recon_page_uses_latest_scan` | `/recon` compares the latest scan with the one before it. |
+| `test_missing_scan_still_404` | An unknown scan id still returns 404. |
+| `test_closed_ports_are_not_stored` | Viewing the page writes nothing to the database. |
+
 ## 7. Live end-to-end testing (lab)
 
 Beyond the automated suite, the complete pipeline (recon → VAPT → correlation) was run
@@ -457,10 +552,11 @@ evidence captured at the moment of the scan, not a permanent property of the tar
 
 ## 8. Conclusion
 
-All 238 automated tests pass, covering data collection, risk scoring, the exploitation
+All 306 automated tests pass, covering data collection, risk scoring, the exploitation
 timeline, reconnaissance, VAPT, correlation and the Flask dashboard, together with the
 five advanced features (time-gap analysis, historical EPSS monitoring, remediation
-management, asset-aware risk scoring and the ranking benchmark), the multi-source collector and the key-protected read-only API, and the safety controls
+management, asset-aware risk scoring and the ranking benchmark), the multi-source collector, the key-protected read-only API, the dashboard sign-in with
+admin and analyst roles, and the safety controls
 that confine scanning to the authorised lab. The new tests specifically verify the
 honesty rules - missing dates reported as "Unknown" not 0, EPSS values never invented,
 no patch versions fabricated, and findings never auto-resolved. The pipeline has also
