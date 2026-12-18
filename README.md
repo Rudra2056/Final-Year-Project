@@ -279,8 +279,8 @@ and start `gunicorn wsgi:app --bind 0.0.0.0:$PORT`.
 ├── benchmark.py         CVSS vs VulnChronix vs asset-aware ranking comparison
 ├── report.py            PDF assessment report
 ├── app.py               Flask dashboard (core sections + analytics)
-├── templates/, static/  dashboard pages and dark theme
-├── tests/               281 unittest tests
+├── templates/, static/  dashboard pages, light/dark theme and sign-in
+├── tests/               306 unittest tests
 ├── docs/                feature docs, test report and screenshots
 └── data/                SQLite database (not committed)
 ```
